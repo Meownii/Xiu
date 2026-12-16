@@ -21,7 +21,7 @@ Set the default `prologue.background`, `sprite`, and `spriteAlt`. Use a transpar
 
 Add one object to `prologue.lines` per dialogue line. Only `text` is required. A line can also set `speaker`, `background`, `sprite`, or `spriteAlt`. To reuse an expression, add a key and image path in `prologue.expressions` and use that key as the line's `expression`.
 
-After the visitor finishes or skips, the entrance stays completed in that browser tab. **Replay prologue** in the footer opens it again.
+After the visitor finishes or skips, the entrance stays completed in that browser tab. **Replay prologue** in the footer opens the full-screen scene again. Finishing or skipping it opens **About Me**.
 
 ## Add custom cursors
 
@@ -42,6 +42,6 @@ For an additional content image in HTML, use a button with `data-preview` and an
 
 Save changes to `main`. Follow the GitHub Pages deployment under **Actions**, then open [https://meownii.github.io/Xiu/](https://meownii.github.io/Xiu/).
 
-The supplied WebP decorations are in `assets/source/`. M PLUS Rounded 1c and UnifrakturMaguntia are bundled under the SIL Open Font License. See `assets/fonts/` for license files.
+The supplied WebP decorations are in `assets/source/`. M PLUS Rounded 1c, EB Garamond, and UnifrakturMaguntia are bundled under the SIL Open Font License. See `assets/fonts/` for license files.
 
 Created by Meownii.

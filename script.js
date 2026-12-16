@@ -78,28 +78,60 @@ for (const [index, social] of (content.intro.socials || []).entries()) {
   setImage(icon, social.image);
   icon.style.scale = social.scale || 1;
   art.append(icon);
-  link.append(art, "link");
+  const label = document.createElement("span");
+  label.className = "object-label";
+  label.textContent = "link";
+  link.append(art, label);
   item.append(link);
   socials.append(item);
 }
 socials.hidden = !socials.childElementCount;
+socials.addEventListener("pointerdown", (event) => {
+  const art = event.target.closest(".object-link")?.querySelector(".social-art");
+  if (!art || reducedMotion.matches) return;
+  const resting = getComputedStyle(art).transform;
+  art.animate(
+    [{ transform: resting }, { transform: "translateY(1px) scale(.89)", offset: .36 }, { transform: resting }],
+    { duration: 255, easing: "ease-out" }
+  );
+});
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panelFor = (tab) => byId(tab.getAttribute("aria-controls"));
 const folio = document.querySelector(".folio");
 let activeTab;
 let heightAnimation;
+let panelFade;
+let tabRequest = 0;
 
-function stopHeightAnimation() {
+function stopTabAnimations() {
   heightAnimation?.cancel();
+  panelFade?.cancel();
 }
 
-window.addEventListener("resize", stopHeightAnimation);
-reducedMotion.addEventListener("change", stopHeightAnimation);
+window.addEventListener("resize", () => heightAnimation?.cancel());
+reducedMotion.addEventListener("change", () => heightAnimation?.cancel());
 
-function showTab(tab, { updateAddress = true, focus = false } = {}) {
-  const previousHeight = activeTab && activeTab !== tab ? folio.getBoundingClientRect().height : 0;
-  if (activeTab !== tab) stopHeightAnimation();
+async function showTab(tab, { updateAddress = true, focus = false, immediate = false } = {}) {
+  const request = ++tabRequest;
+  panelFade?.cancel();
+  if (activeTab === tab) {
+    if (focus) tab.focus();
+    return;
+  }
+
+  const animate = activeTab && !immediate && !reducedMotion.matches && !byId("site").hidden;
+  if (animate) {
+    panelFade = panelFor(activeTab).animate(
+      [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -3px" }],
+      { duration: 105, fill: "forwards", easing: "ease-in" }
+    );
+    await panelFade.finished.catch(() => {});
+    if (request !== tabRequest) return;
+  }
+
+  const previousHeight = animate ? folio.getBoundingClientRect().height : 0;
+  stopTabAnimations();
   activeTab = tab;
   for (const candidate of tabs) {
     const active = candidate === tab;
@@ -107,12 +139,12 @@ function showTab(tab, { updateAddress = true, focus = false } = {}) {
     candidate.tabIndex = active ? 0 : -1;
     panelFor(candidate).hidden = !active;
   }
-  if (previousHeight && !reducedMotion.matches) {
+  if (previousHeight) {
     const nextHeight = folio.getBoundingClientRect().height;
     if (Math.abs(nextHeight - previousHeight) > 1) {
       heightAnimation = folio.animate(
         [{ height: previousHeight + "px" }, { height: nextHeight + "px" }],
-        { duration: 280, easing: "cubic-bezier(.25,.7,.25,1)" }
+        { duration: 265, easing: "cubic-bezier(.25,.7,.25,1)" }
       );
     }
   }
@@ -319,7 +351,12 @@ if (music.src) {
 
   const syncMusic = () => {
     const playing = !audio.paused && !audio.ended && !audio.error;
-    byId("music-icon").textContent = playing ? "Ⅱ" : "♪";
+    const icon = byId("music-icon");
+    const symbol = playing ? "Ⅱ" : "♪";
+    if (icon.textContent !== symbol && !reducedMotion.matches) {
+      icon.animate([{ opacity: .4, scale: .85 }, { opacity: 1, scale: 1 }], { duration: 215, easing: "ease-out" });
+    }
+    icon.textContent = symbol;
     musicToggle.setAttribute("aria-label", playing ? "Music controls, playing" : "Music controls");
     play.textContent = playing ? "Pause" : "Play";
   };
@@ -362,8 +399,7 @@ const seenKey = "xiu-stage-prologue-seen";
 let lineIndex = 0;
 let timer;
 let phase = "ready";
-let returnToReplay = false;
-let replayScroll = 0;
+let openingPrologue = false;
 
 replay.hidden = !lines.length;
 
@@ -428,10 +464,9 @@ function typeLine() {
   }, 32);
 }
 
-function openPrologue(replayRequested) {
-  if (!lines.length || !prologue.hidden) return;
-  returnToReplay = replayRequested;
-  replayScroll = window.scrollY;
+async function openPrologue(replayRequested) {
+  if (!lines.length || !prologue.hidden || openingPrologue) return;
+  openingPrologue = true;
   lineIndex = 0;
   phase = "ready";
   dialogueText.textContent = "";
@@ -439,9 +474,24 @@ function openPrologue(replayRequested) {
   dialoguePrompt.hidden = false;
   dialogue.setAttribute("aria-label", "Begin prologue");
   setScene();
-  site.hidden = true;
+
+  if (replayRequested && !reducedMotion.matches) {
+    site.inert = true;
+    const leave = site.animate(
+      [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 6px" }],
+      { duration: 200, fill: "forwards", easing: "ease-in" }
+    );
+    await leave.finished.catch(() => {});
+    site.hidden = true;
+    leave.cancel();
+  } else {
+    site.hidden = true;
+  }
+  site.inert = true;
+  document.documentElement.classList.add("prologue-active");
   prologue.hidden = false;
-  window.scrollTo(0, 0);
+  prologue.scrollTop = 0;
+  openingPrologue = false;
   if (replayRequested) dialogue.focus({ preventScroll: true });
 }
 
@@ -456,10 +506,15 @@ function finishPrologue() {
     prologue.hidden = true;
     prologue.classList.remove("is-leaving");
     dialogue.classList.remove("is-typing");
+    document.documentElement.classList.remove("prologue-active");
+    showTab(tabs[0], { updateAddress: false, immediate: true });
+    if (window.location.hash && tabFromAddress() !== tabs[0]) {
+      window.history.replaceState(null, "", "#intro");
+    }
+    site.inert = false;
     site.hidden = false;
-    const destination = returnToReplay ? replay : tabFromAddress();
-    if (returnToReplay) window.scrollTo(0, replayScroll);
-    destination.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    tabs[0].focus({ preventScroll: true });
   }, reducedMotion.matches ? 0 : 290);
 }
 
