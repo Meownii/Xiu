@@ -398,7 +398,6 @@ const lines = story.lines
 let lineIndex = 0;
 let timer;
 let phase = "ready";
-let openingPrologue = false;
 
 replay.hidden = !lines.length;
 
@@ -447,9 +446,8 @@ function typeLine() {
   }, 32);
 }
 
-async function openPrologue(replayRequested) {
-  if (!lines.length || !prologue.hidden || openingPrologue) return;
-  openingPrologue = true;
+function openPrologue() {
+  if (!lines.length || !prologue.hidden) return;
   lineIndex = 0;
   phase = "ready";
   dialogueText.textContent = "";
@@ -458,24 +456,12 @@ async function openPrologue(replayRequested) {
   dialogue.setAttribute("aria-label", "Begin prologue");
   setScene();
 
-  if (replayRequested && !reducedMotion.matches) {
-    site.inert = true;
-    const leave = site.animate(
-      [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 6px" }],
-      { duration: 200, fill: "forwards", easing: "ease-in" }
-    );
-    await leave.finished.catch(() => {});
-    site.hidden = true;
-    leave.cancel();
-  } else {
-    site.hidden = true;
-  }
   site.inert = true;
+  site.hidden = false;
   document.documentElement.classList.add("prologue-active");
   prologue.hidden = false;
   prologue.scrollTop = 0;
-  openingPrologue = false;
-  if (replayRequested) dialogue.focus({ preventScroll: true });
+  dialogue.focus({ preventScroll: true });
 }
 
 function finishPrologue() {
@@ -483,19 +469,18 @@ function finishPrologue() {
   phase = "leaving";
   clearInterval(timer);
   prologue.classList.add("is-leaving");
+  showTab(tabs[0], { updateAddress: false, immediate: true });
+  if (window.location.hash && tabFromAddress() !== tabs[0]) {
+    window.history.replaceState(null, "", "#intro");
+  }
+  window.scrollTo(0, 0);
 
   setTimeout(() => {
     prologue.hidden = true;
     prologue.classList.remove("is-leaving");
     dialogue.classList.remove("is-typing");
     document.documentElement.classList.remove("prologue-active");
-    showTab(tabs[0], { updateAddress: false, immediate: true });
-    if (window.location.hash && tabFromAddress() !== tabs[0]) {
-      window.history.replaceState(null, "", "#intro");
-    }
     site.inert = false;
-    site.hidden = false;
-    window.scrollTo(0, 0);
     tabs[0].focus({ preventScroll: true });
   }, reducedMotion.matches ? 0 : 290);
 }
@@ -514,12 +499,12 @@ function advancePrologue() {
 
 dialogue.addEventListener("click", advancePrologue);
 byId("skip").addEventListener("click", finishPrologue);
-replay.addEventListener("click", () => openPrologue(true));
+replay.addEventListener("click", openPrologue);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !prologue.hidden) finishPrologue();
 });
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches && !prologue.hidden && phase === "typing") revealLine();
 });
-if (lines.length) openPrologue(false);
+if (lines.length) openPrologue();
 else site.hidden = false;
