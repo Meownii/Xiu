@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#181419">
-  <link rel="icon" href="assets/decorations/bow.png" type="image/png">
+  <meta name="theme-color" content="#171717">
+  <link rel="icon" href="assets/source/silver-cross-bow.webp" type="image/webp">
   <title>Xiu</title>
   <link rel="stylesheet" href="style.css">
   <script src="content.js" defer></script>
@@ -12,21 +12,96 @@
 </head>
 <body>
   <main class="carrd" id="site">
-    <div class="frame-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="shell-roses" aria-hidden="true"></div>
     <header class="masthead">
-      <img class="masthead-image" id="banner" src="assets/images/cathedral.webp" alt="">
+      <img class="masthead-image" id="banner" src="assets/source/ink-wash.webp" alt="">
       <h1>Xiu</h1>
-      <span class="masthead-ornament" aria-hidden="true"></span>
+      <span class="masthead-bow" aria-hidden="true"></span>
     </header>
 
-    <div class="navigation">
-      <div class="tabs" role="tablist" aria-label="Sections">
-        <button type="button" class="metal" id="tab-intro" role="tab" aria-controls="intro" aria-selected="true">Intro</button>
-        <button type="button" class="metal" id="tab-comms" role="tab" aria-controls="comms" aria-selected="false" tabindex="-1">Comms</button>
-        <button type="button" class="metal" id="tab-gallery" role="tab" aria-controls="gallery" aria-selected="false" tabindex="-1">OC Gallery</button>
-      </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="metal" id="tab-intro" role="tab" aria-controls="intro" aria-selected="true">Intro</button>
+      <button type="button" class="metal" id="tab-comms" role="tab" aria-controls="comms" aria-selected="false" tabindex="-1">Comms</button>
+      <button type="button" class="metal" id="tab-gallery" role="tab" aria-controls="gallery" aria-selected="false" tabindex="-1">OC Gallery</button>
+    </div>
+
+    <div class="folio">
+      <section class="panel home" id="intro" role="tabpanel" aria-labelledby="tab-intro" tabindex="0">
+        <figure class="portrait-mantle">
+          <div class="hanging-frame">
+            <div class="frame-window">
+              <img id="portrait" alt="" hidden>
+              <span class="placeholder" id="portrait-placeholder">Portrait</span>
+            </div>
+          </div>
+          <span class="portrait-lilies" aria-hidden="true"></span>
+        </figure>
+        <div class="home-copy">
+          <div class="intro-note">
+            <p class="bio" id="bio"></p>
+            <p class="details" id="details"></p>
+            <div class="thorn-divider" aria-hidden="true"></div>
+          </div>
+          <div class="intro-meta">
+            <aside class="status" aria-label="Status">
+              <span class="label">Status</span>
+              <p id="status"></p>
+            </aside>
+            <ul class="socials" id="socials" aria-label="Social links"></ul>
+          </div>
+          <span class="cards-and-clock" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="panel commissions" id="comms" role="tabpanel" aria-labelledby="tab-comms" tabindex="0" hidden>
+        <div class="commission-plates">
+          <span class="label" id="examples-label">Art examples</span>
+          <div class="commission-examples" id="commission-examples" aria-labelledby="examples-label"></div>
+        </div>
+        <div class="commission-copy">
+          <p class="availability"><span class="label">Availability</span><span id="availability"></span></p>
+          <dl>
+            <div><dt class="label">Ordering</dt><dd id="ordering"></dd></div>
+            <div><dt class="label">Terms</dt><dd id="terms"></dd></div>
+            <div id="contact-row" hidden><dt class="label">Contact</dt><dd id="contact"></dd></div>
+          </dl>
+          <span class="commission-branches" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <section class="panel gallery" id="gallery" role="tabpanel" aria-labelledby="tab-gallery" tabindex="0" hidden>
+        <div class="portrait-mantle gallery-mantle" id="gallery-mantle">
+          <div class="hanging-frame">
+            <div class="frame-window">
+              <button type="button" class="gallery-portrait" id="gallery-portrait" aria-label="Enlarge portrait" hidden>
+                <img id="gallery-image" alt="">
+                <span aria-hidden="true">+</span>
+              </button>
+              <span class="placeholder" id="gallery-placeholder">Portrait</span>
+            </div>
+          </div>
+          <span class="gallery-flowers" aria-hidden="true"></span>
+        </div>
+        <div class="album" id="album">
+          <p class="character-name" id="character-name"></p>
+          <p id="character-description"></p>
+          <div class="rose-divider" aria-hidden="true"></div>
+          <div class="thumbnails" id="thumbnails" role="group" aria-label="Choose a character"></div>
+          <div class="photo-controls" id="photo-controls" hidden>
+            <button type="button" class="metal" id="previous-photo" aria-label="Previous image">‹</button>
+            <span id="photo-count" aria-live="polite"></span>
+            <button type="button" class="metal" id="next-photo" aria-label="Next image">›</button>
+          </div>
+        </div>
+        <p id="gallery-empty" hidden>No characters added yet.</p>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <button type="button" class="text-button replay" id="replay"><span class="chess-table" aria-hidden="true"></span>Replay prologue</button>
+      <small>created by Meownii</small>
       <div class="music">
-        <button type="button" class="medallion" id="music-toggle" aria-expanded="false" aria-controls="music-panel" aria-label="Music controls" title="Music controls">♪</button>
+        <button type="button" class="music-toggle metal" id="music-toggle" aria-expanded="false" aria-controls="music-panel" aria-label="Music controls"><span aria-hidden="true" id="music-icon">♪</span> Music</button>
         <div class="music-panel" id="music-panel" hidden>
           <p id="music-title"></p>
           <div class="music-settings" id="music-settings" hidden>
@@ -39,82 +114,21 @@
         </div>
         <audio id="audio" preload="none"></audio>
       </div>
-    </div>
-
-    <div class="folio">
-      <section class="panel home" id="intro" role="tabpanel" aria-labelledby="tab-intro" tabindex="0">
-        <figure class="home-portrait">
-          <div class="portrait-mount">
-            <img id="portrait" src="assets/images/portrait.webp" alt="Anonymous figure in a dark lace veil">
-          </div>
-          <img class="portrait-bow" src="assets/decorations/bow.png" alt="">
-        </figure>
-        <div class="home-copy">
-          <div class="letter">
-            <p class="bio" lang="la" id="bio">Sub nocte tacita, inter umbras et silentium, memoria manet. In tenebris lux invenitur.</p>
-            <div class="flourish" aria-hidden="true"></div>
-            <p class="details" lang="la" id="details">Inter folia sicca, vestigia temporis latent.</p>
-          </div>
-          <aside class="status" aria-label="Status">
-            <span>Status</span>
-            <p lang="la" id="status">Nox quieta est, et pluvia ad fenestram cadit.</p>
-          </aside>
-        </div>
-      </section>
-
-      <section class="panel commissions" id="comms" role="tabpanel" aria-labelledby="tab-comms" tabindex="0" hidden>
-        <div class="commission-examples" id="commission-examples" aria-label="Art examples"></div>
-        <div class="commission-copy">
-          <p class="availability"><span>Availability</span> <em lang="la" id="availability"></em></p>
-          <div class="letter commission-letter">
-            <dl>
-              <div><dt>Ordering</dt><dd lang="la" id="ordering"></dd></div>
-              <div><dt>Terms</dt><dd lang="la" id="terms"></dd></div>
-              <div><dt>Contact</dt><dd id="contact"></dd></div>
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel gallery" id="gallery" role="tabpanel" aria-labelledby="tab-gallery" tabindex="0" hidden>
-        <button type="button" class="gallery-portrait" id="gallery-portrait" aria-label="Enlarge portrait">
-          <img id="gallery-image" alt="">
-          <span aria-hidden="true">+</span>
-        </button>
-        <div class="album">
-          <div class="gallery-caption letter" id="gallery-caption">
-            <p class="character-name" id="character-name" lang="la"></p>
-            <p lang="la" id="character-description"></p>
-            <div class="photo-controls" id="photo-controls" hidden>
-              <button type="button" class="metal" id="previous-photo" aria-label="Previous image">‹</button>
-              <span id="photo-count" aria-live="polite"></span>
-              <button type="button" class="metal" id="next-photo" aria-label="Next image">›</button>
-            </div>
-          </div>
-          <div class="thumbnails" id="thumbnails" role="group" aria-label="Choose a character"></div>
-        </div>
-        <p id="gallery-empty" lang="la" hidden>Archivum vacuum est.</p>
-      </section>
-    </div>
-
-    <footer class="footer">
-      <button type="button" class="text-button" id="replay">↶ Replay prologue</button>
-      <small>created by Meownii</small>
     </footer>
   </main>
 
   <dialog class="prologue" id="prologue" aria-label="Prologue">
     <div class="scene" id="scene">
       <img class="scene-background" id="scene-background" alt="">
-      <img class="scene-sprite" id="scene-sprite" alt="">
+      <img class="scene-sprite" id="scene-sprite" alt="" hidden>
       <div class="scene-vignette" aria-hidden="true"></div>
-      <div class="frame-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <button type="button" autofocus class="metal skip" id="skip">Skip</button>
-      <button type="button" class="dialogue" id="advance" aria-label="Advance dialogue">
-        <span id="dialogue-text" lang="la" aria-hidden="true"></span>
-        <span class="dialogue-arrow" id="dialogue-arrow" aria-hidden="true">▸</span>
+      <span class="scene-corner" aria-hidden="true"></span>
+      <button type="button" class="metal skip" id="skip">Skip</button>
+      <button type="button" autofocus class="dialogue" id="advance" aria-label="Advance dialogue">
+        <span id="dialogue-text" aria-hidden="true"></span>
+        <span class="dialogue-arrow" aria-hidden="true">▸</span>
       </button>
-      <p class="sr-only" id="dialogue-live" lang="la" aria-live="polite"></p>
+      <p class="sr-only" id="dialogue-live" aria-live="polite"></p>
     </div>
   </dialog>
 

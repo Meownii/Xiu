@@ -4,9 +4,7 @@ const content = window.XIU_CONTENT;
 const byId = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-for (const passage of document.querySelectorAll('[lang="la"]')) {
-  passage.lang = content.language || "en";
-}
+document.documentElement.lang = content.language || "en";
 
 function setText(id, value) {
   const element = byId(id);
@@ -23,10 +21,24 @@ function setImage(element, source, alt = "") {
 
 setImage(byId("banner"), content.intro.banner);
 setImage(byId("portrait"), content.intro.portrait, content.intro.portraitAlt);
+byId("portrait-placeholder").hidden = Boolean(content.intro.portrait);
 setText("bio", content.intro.bio);
 setText("details", content.intro.details);
 setText("status", content.intro.status);
 byId("status").parentElement.hidden = !content.intro.status;
+
+const socials = byId("socials");
+for (const social of content.intro.socials || []) {
+  if (!social.label) continue;
+  const item = document.createElement("li");
+  const link = document.createElement(social.url ? "a" : "span");
+  link.textContent = social.label;
+  if (social.url) link.href = social.url;
+  else link.setAttribute("aria-disabled", "true");
+  item.append(link);
+  socials.append(item);
+}
+socials.hidden = !socials.childElementCount;
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panelFor = (tab) => byId(tab.getAttribute("aria-controls"));
@@ -87,28 +99,28 @@ lightbox.addEventListener("close", () => {
 });
 
 const commissions = content.commissions;
-setText("availability", commissions.availability);
-byId("availability").parentElement.hidden = !commissions.availability;
-setText("ordering", commissions.ordering);
-setText("terms", commissions.terms);
-byId("ordering").parentElement.hidden = !commissions.ordering;
-byId("terms").parentElement.hidden = !commissions.terms;
-const contact = byId("contact");
+for (const [id, placeholder] of [
+  ["availability", "Insert availability here."],
+  ["ordering", "Insert order details here."],
+  ["terms", "Insert terms here."]
+]) {
+  setText(id, commissions[id] || placeholder);
+  byId(id).toggleAttribute("data-placeholder", !commissions[id]);
+}
 
+const contact = byId("contact");
+byId("contact-row").hidden = !commissions.contactUrl && !commissions.contactText;
 if (commissions.contactUrl) {
   const link = document.createElement("a");
   link.href = commissions.contactUrl;
   link.textContent = commissions.contactText || "Contact";
   contact.append(link);
 } else {
-  contact.lang = content.language || "en";
   contact.textContent = commissions.contactText;
-  contact.parentElement.hidden = !commissions.contactText;
 }
 const examples = byId("commission-examples");
 
 for (const example of commissions.examples) {
-  if (!example.image && !example.label && !example.price) continue;
   const figure = document.createElement("figure");
   figure.className = "example";
   if (example.image) {
@@ -120,43 +132,49 @@ for (const example of commissions.examples) {
     button.append(image);
     figure.append(button);
     button.addEventListener("click", () => openImage({ src: example.image, alt: example.alt }, example.label, button));
+  } else {
+    const blank = document.createElement("span");
+    blank.className = "example-blank placeholder";
+    blank.textContent = "Art";
+    figure.append(blank);
   }
-  if (example.label || example.price) {
-    const caption = document.createElement("figcaption");
-    caption.lang = content.language || "en";
-    caption.textContent = example.label;
-    if (example.price) {
-      const price = document.createElement("strong");
-      price.textContent = example.price;
-      caption.append(price);
-    }
-    figure.append(caption);
-  }
+  const caption = document.createElement("figcaption");
+  caption.textContent = example.label || "Category";
+  const price = document.createElement("strong");
+  price.textContent = example.price || "Price";
+  caption.append(price);
+  figure.append(caption);
   examples.append(figure);
 }
 
-examples.hidden = !examples.childElementCount;
-examples.closest(".panel").classList.toggle("without-examples", examples.hidden);
+examples.parentElement.hidden = !examples.childElementCount;
+examples.closest(".panel").classList.toggle("without-examples", !examples.childElementCount);
 
 const galleryImage = byId("gallery-image");
 const galleryPortrait = byId("gallery-portrait");
 const thumbnails = byId("thumbnails");
-const characters = content.characters.filter((character) => character.images?.length);
+const characters = content.characters.map((character) => ({
+  ...character,
+  images: (character.images || []).filter((image) => image.src)
+}));
 let characterIndex = 0;
 let photoIndex = 0;
 let galleryAnimation;
 
 function updateGallery() {
   const character = characters[characterIndex];
-  galleryPortrait.hidden = !character;
-  document.querySelector(".album").hidden = !character;
+  byId("gallery-mantle").hidden = !character;
+  byId("album").hidden = !character;
   byId("gallery-empty").hidden = Boolean(character);
   if (!character) return;
 
   const photo = character.images[photoIndex];
-  setImage(galleryImage, photo.src, photo.alt);
-  setText("character-name", character.name);
-  setText("character-description", character.description);
+  galleryPortrait.hidden = !photo;
+  const placeholder = byId("gallery-placeholder");
+  placeholder.hidden = Boolean(photo);
+  setImage(galleryImage, photo?.src, photo?.alt);
+  setText("character-name", character.name || "OC name");
+  setText("character-description", character.description || "Insert description here.");
   byId("photo-controls").hidden = character.images.length < 2;
   byId("photo-count").textContent = (photoIndex + 1) + " / " + character.images.length;
 
@@ -165,19 +183,23 @@ function updateGallery() {
   }
   galleryAnimation?.cancel();
   if (!reducedMotion.matches) {
-    galleryAnimation = galleryImage.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+    galleryAnimation = (photo ? galleryImage : placeholder).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
   }
 }
 
 for (const [index, character] of characters.entries()) {
   const button = document.createElement("button");
   button.type = "button";
-  button.title = character.name || "Portrait " + (index + 1);
-  button.setAttribute("aria-label", button.title);
+  const characterName = character.name || "OC name";
+  button.title = characterName;
+  button.setAttribute("aria-label", characterName + ", portrait " + (index + 1));
 
-  const thumbnail = document.createElement("img");
-  setImage(thumbnail, character.thumbnail || character.images[0].src);
-  button.append(thumbnail);
+  const thumbnailSource = character.thumbnail || character.images[0]?.src;
+  if (thumbnailSource) {
+    const thumbnail = document.createElement("img");
+    setImage(thumbnail, thumbnailSource);
+    button.append(thumbnail);
+  }
   thumbnails.append(button);
 
   button.addEventListener("click", () => {
@@ -190,6 +212,7 @@ for (const [index, character] of characters.entries()) {
 
 function turnPhoto(direction) {
   const count = characters[characterIndex].images.length;
+  if (!count) return;
   photoIndex = (photoIndex + direction + count) % count;
   updateGallery();
 }
@@ -198,7 +221,8 @@ byId("previous-photo").addEventListener("click", () => turnPhoto(-1));
 byId("next-photo").addEventListener("click", () => turnPhoto(1));
 galleryPortrait.addEventListener("click", () => {
   const character = characters[characterIndex];
-  if (character) openImage(character.images[photoIndex], character.name, galleryPortrait);
+  const photo = character?.images[photoIndex];
+  if (photo) openImage(photo, character.name, galleryPortrait);
 });
 updateGallery();
 
@@ -235,7 +259,7 @@ if (music.src) {
 
   const syncMusic = () => {
     const playing = !audio.paused && !audio.ended && !audio.error;
-    musicToggle.textContent = playing ? "Ⅱ" : "♪";
+    byId("music-icon").textContent = playing ? "Ⅱ" : "♪";
     musicToggle.setAttribute("aria-label", playing ? "Music controls, playing" : "Music controls");
     play.textContent = playing ? "Pause" : "Play";
   };
@@ -269,7 +293,7 @@ const dialogueText = byId("dialogue-text");
 const dialogueLive = byId("dialogue-live");
 const replay = byId("replay");
 const lines = content.prologue.lines.filter(Boolean);
-const seenKey = "xiu-prologue-seen";
+const seenKey = "xiu-monochrome-prologue-seen";
 let lineIndex = 0;
 let timer;
 let revealComplete = true;

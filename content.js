@@ -1,60 +1,46 @@
-/* Edit the text between quotes. Keep file paths relative to index.html. */
+/* Change editable text and relative file paths here. */
 window.XIU_CONTENT = {
-  // Language of the editable copy (for example, "en" or "pt-BR").
-  language: "la",
+  language: "en",
   intro: {
-    banner: "assets/images/cathedral.webp",
-    portrait: "assets/images/portrait.webp",
-    portraitAlt: "Anonymous figure in a dark lace veil",
-    bio: "Sub nocte tacita, inter umbras et silentium, memoria manet. In tenebris lux invenitur.",
-    details: "Inter folia sicca, vestigia temporis latent.",
-    status: "Nox quieta est, et pluvia ad fenestram cadit."
-  },
-
-  // Add a price or a real contact link only after receiving the final details.
-  commissions: {
-    availability: "Tempus nondum advenit.",
-    ordering: "Vestigia artis in foliis servantur. Inter lineas imago paulatim nascitur.",
-    terms: "Verba pacta inter partes servantur.",
-    contactText: "Verba per silentium mittuntur.",
-    contactUrl: "",
-    examples: [
-      { image: "assets/images/roses.webp", alt: "Placeholder study of roses on velvet", label: "Forma et umbra", price: "" },
-      { image: "assets/images/ruins.webp", alt: "Placeholder study of Gothic stonework in fog", label: "Lux et lapis", price: "" }
+    banner: "assets/source/ink-wash.webp",
+    portrait: "",
+    portraitAlt: "",
+    bio: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam.",
+    details: "Lorem ipsum · Dolor sit amet",
+    status: "Insert status here.",
+    socials: [
+      { label: "Discord", url: "" },
+      { label: "Instagram", url: "" },
+      { label: "Toyhouse", url: "" }
     ]
   },
 
-  // Duplicate an entry to add a character. Each entry can have multiple images.
-  // The first image is the thumbnail. An optional thumbnail path can override it.
+  commissions: {
+    availability: "",
+    ordering: "",
+    terms: "",
+    contactText: "",
+    contactUrl: "",
+    examples: [
+      { image: "", alt: "", label: "", price: "" },
+      { image: "", alt: "", label: "", price: "" }
+    ]
+  },
+
+  // Fill a portrait slot or copy an entry to add another character.
+  // Leave images empty until the character's art is ready.
   characters: [
-    {
-      name: "Imago I",
-      description: "Sub velo tenui, forma tacita manet.",
-      images: [{ src: "assets/characters/plate-1.webp", alt: "Anonymous veiled silhouette in profile" }]
-    },
-    {
-      name: "Imago II",
-      description: "Inter lumen et umbram, figura lente apparet.",
-      images: [{ src: "assets/characters/plate-2.webp", alt: "Anonymous silhouette with a high collar" }]
-    },
-    {
-      name: "Imago III",
-      description: "In margine folii, vestigium noctis residet.",
-      images: [{ src: "assets/characters/plate-3.webp", alt: "Anonymous silhouette seen from behind" }]
-    }
+    { name: "OC name", description: "Insert description here.", images: [] },
+    { name: "OC name", description: "Insert description here.", images: [] },
+    { name: "OC name", description: "Insert description here.", images: [] }
   ],
 
   prologue: {
-    background: "assets/images/ruins.webp",
-    sprite: "assets/characters/prologue.webp",
-    spriteAlt: "Anonymous silhouette in a Victorian veil",
-    lines: [
-      "Silentium inter umbras manet…",
-      "Sub luce lunae, omnia mutantur.",
-      "Memoria temporis numquam evanescit."
-    ]
+    background: "assets/source/forest.webp",
+    sprite: "",
+    spriteAlt: "",
+    lines: ["Insert dialogue here."]
   },
 
-  // Upload an MP3 to assets/music, then add its path here.
   music: { src: "", title: "", volume: 0.45, loop: true }
 };
