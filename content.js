@@ -9,9 +9,9 @@ window.XIU_CONTENT = {
     details: "Lorem ipsum · Dolor sit amet",
     status: "Insert status here.",
     socials: [
-      { label: "Discord", url: "" },
-      { label: "Instagram", url: "" },
-      { label: "Toyhouse", url: "" }
+      { image: "assets/source/chess-table.webp", label: "Chess table", scale: 1.12, url: "" },
+      { image: "assets/source/cards-and-clock.webp", label: "Cards and pocket watch", scale: 1.63, url: "" },
+      { image: "assets/source/dark-roses.webp", label: "Rose bouquet", scale: 1, url: "" }
     ]
   },
 

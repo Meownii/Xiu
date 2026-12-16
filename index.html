@@ -8,11 +8,11 @@
   <title>Xiu</title>
   <link rel="stylesheet" href="style.css">
   <script src="content.js" defer></script>
+  <script src="lightbox.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
   <main class="carrd" id="site">
-    <div class="shell-roses" aria-hidden="true"></div>
     <header class="masthead">
       <img class="masthead-image" id="banner" src="assets/source/ink-wash.webp" alt="">
       <h1>Xiu</h1>
@@ -27,14 +27,11 @@
 
     <div class="folio">
       <section class="panel home" id="intro" role="tabpanel" aria-labelledby="tab-intro" tabindex="0">
-        <figure class="portrait-mantle">
-          <div class="hanging-frame">
-            <div class="frame-window">
-              <img id="portrait" alt="" hidden>
-              <span class="placeholder" id="portrait-placeholder">Portrait</span>
-            </div>
-          </div>
-          <span class="portrait-lilies" aria-hidden="true"></span>
+        <figure class="art-slot portrait-slot">
+          <button type="button" class="art-preview" id="profile-preview" data-preview aria-label="Enlarge profile portrait" hidden>
+            <img id="portrait" alt="" hidden>
+          </button>
+          <span class="placeholder" id="portrait-placeholder">Portrait</span>
         </figure>
         <div class="home-copy">
           <div class="intro-note">
@@ -49,7 +46,6 @@
             </aside>
             <ul class="socials" id="socials" aria-label="Social links"></ul>
           </div>
-          <span class="cards-and-clock" aria-hidden="true"></span>
         </div>
       </section>
 
@@ -65,27 +61,25 @@
             <div><dt class="label">Terms</dt><dd id="terms"></dd></div>
             <div id="contact-row" hidden><dt class="label">Contact</dt><dd id="contact"></dd></div>
           </dl>
-          <span class="commission-branches" aria-hidden="true"></span>
         </div>
       </section>
 
       <section class="panel gallery" id="gallery" role="tabpanel" aria-labelledby="tab-gallery" tabindex="0" hidden>
-        <div class="portrait-mantle gallery-mantle" id="gallery-mantle">
-          <div class="hanging-frame">
-            <div class="frame-window">
-              <button type="button" class="gallery-portrait" id="gallery-portrait" aria-label="Enlarge portrait" hidden>
-                <img id="gallery-image" alt="">
-                <span aria-hidden="true">+</span>
-              </button>
-              <span class="placeholder" id="gallery-placeholder">Portrait</span>
-            </div>
-          </div>
-          <span class="gallery-flowers" aria-hidden="true"></span>
-        </div>
+        <figure class="art-slot portrait-slot" id="gallery-mantle">
+          <button type="button" class="art-preview" id="gallery-portrait" aria-label="Enlarge OC image" hidden>
+            <img id="gallery-image" alt="" hidden>
+          </button>
+          <span class="placeholder" id="gallery-placeholder">OC image</span>
+        </figure>
         <div class="album" id="album">
-          <p class="character-name" id="character-name"></p>
-          <p id="character-description"></p>
-          <div class="rose-divider" aria-hidden="true"></div>
+          <div id="character-caption">
+            <p class="character-name" id="character-name"></p>
+            <p id="character-description"></p>
+          </div>
+          <div class="gallery-ornaments" aria-hidden="true">
+            <span class="rose-divider"></span>
+            <span class="gallery-flowers"></span>
+          </div>
           <div class="thumbnails" id="thumbnails" role="group" aria-label="Choose a character"></div>
           <div class="photo-controls" id="photo-controls" hidden>
             <button type="button" class="metal" id="previous-photo" aria-label="Previous image">‹</button>
@@ -98,7 +92,7 @@
     </div>
 
     <footer class="footer">
-      <button type="button" class="text-button replay" id="replay"><span class="chess-table" aria-hidden="true"></span>Replay prologue</button>
+      <button type="button" class="text-button replay" id="replay">Replay prologue</button>
       <small>created by Meownii</small>
       <div class="music">
         <button type="button" class="music-toggle metal" id="music-toggle" aria-expanded="false" aria-controls="music-panel" aria-label="Music controls"><span aria-hidden="true" id="music-icon">♪</span> Music</button>
@@ -120,7 +114,10 @@
   <dialog class="prologue" id="prologue" aria-label="Prologue">
     <div class="scene" id="scene">
       <img class="scene-background" id="scene-background" alt="">
-      <img class="scene-sprite" id="scene-sprite" alt="" hidden>
+      <div class="scene-art art-slot">
+        <img class="scene-sprite" id="scene-sprite" alt="" hidden>
+        <span class="placeholder" id="scene-placeholder">OC image</span>
+      </div>
       <div class="scene-vignette" aria-hidden="true"></div>
       <span class="scene-corner" aria-hidden="true"></span>
       <button type="button" class="metal skip" id="skip">Skip</button>
@@ -133,11 +130,23 @@
   </dialog>
 
   <dialog class="lightbox" id="lightbox" aria-label="Image preview">
-    <figure>
-      <img id="lightbox-image" alt="">
-      <figcaption id="lightbox-caption"></figcaption>
-    </figure>
-    <button type="button" autofocus class="metal lightbox-close" id="lightbox-close" aria-label="Close image preview">×</button>
+    <div class="lightbox-shell">
+      <div class="lightbox-toolbar">
+        <span id="lightbox-position" aria-live="polite"></span>
+        <button type="button" autofocus class="metal" id="lightbox-close" aria-label="Close image preview">×</button>
+      </div>
+      <div class="lightbox-viewport" id="lightbox-viewport">
+        <img id="lightbox-image" alt="" draggable="false">
+      </div>
+      <p id="lightbox-caption"></p>
+      <div class="lightbox-controls" aria-label="Image controls">
+        <button type="button" class="metal" id="lightbox-previous" aria-label="Previous image">‹</button>
+        <button type="button" class="metal" id="lightbox-out" aria-label="Zoom out">−</button>
+        <button type="button" class="metal" id="lightbox-reset" aria-label="Reset zoom">100%</button>
+        <button type="button" class="metal" id="lightbox-in" aria-label="Zoom in">+</button>
+        <button type="button" class="metal" id="lightbox-next" aria-label="Next image">›</button>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

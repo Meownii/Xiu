@@ -22,19 +22,33 @@ function setImage(element, source, alt = "") {
 setImage(byId("banner"), content.intro.banner);
 setImage(byId("portrait"), content.intro.portrait, content.intro.portraitAlt);
 byId("portrait-placeholder").hidden = Boolean(content.intro.portrait);
+byId("profile-preview").hidden = !content.intro.portrait;
 setText("bio", content.intro.bio);
 setText("details", content.intro.details);
 setText("status", content.intro.status);
 byId("status").parentElement.hidden = !content.intro.status;
 
 const socials = byId("socials");
-for (const social of content.intro.socials || []) {
-  if (!social.label) continue;
+for (const [index, social] of (content.intro.socials || []).entries()) {
+  if (!social.image) continue;
   const item = document.createElement("li");
   const link = document.createElement(social.url ? "a" : "span");
-  link.textContent = social.label;
-  if (social.url) link.href = social.url;
-  else link.setAttribute("aria-disabled", "true");
+  link.className = "object-link";
+  const name = social.label || "Link " + (index + 1);
+  if (social.url) {
+    link.href = social.url;
+    link.setAttribute("aria-label", name);
+  } else {
+    link.setAttribute("aria-disabled", "true");
+  }
+
+  const art = document.createElement("span");
+  art.className = "social-art";
+  const icon = document.createElement("img");
+  setImage(icon, social.image);
+  icon.style.scale = social.scale || 1;
+  art.append(icon);
+  link.append(art, "link");
   item.append(link);
   socials.append(item);
 }
@@ -42,13 +56,35 @@ socials.hidden = !socials.childElementCount;
 
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const panelFor = (tab) => byId(tab.getAttribute("aria-controls"));
+const folio = document.querySelector(".folio");
+let activeTab;
+let heightAnimation;
+
+function stopHeightAnimation() {
+  heightAnimation?.cancel();
+}
+
+window.addEventListener("resize", stopHeightAnimation);
+reducedMotion.addEventListener("change", stopHeightAnimation);
 
 function showTab(tab, { updateAddress = true, focus = false } = {}) {
+  const previousHeight = activeTab && activeTab !== tab ? folio.getBoundingClientRect().height : 0;
+  if (activeTab !== tab) stopHeightAnimation();
+  activeTab = tab;
   for (const candidate of tabs) {
     const active = candidate === tab;
     candidate.setAttribute("aria-selected", String(active));
     candidate.tabIndex = active ? 0 : -1;
     panelFor(candidate).hidden = !active;
+  }
+  if (previousHeight && !reducedMotion.matches) {
+    const nextHeight = folio.getBoundingClientRect().height;
+    if (Math.abs(nextHeight - previousHeight) > 1) {
+      heightAnimation = folio.animate(
+        [{ height: previousHeight + "px" }, { height: nextHeight + "px" }],
+        { duration: 280, easing: "cubic-bezier(.25,.7,.25,1)" }
+      );
+    }
   }
   if (updateAddress) {
     const hash = "#" + panelFor(tab).id;
@@ -79,25 +115,6 @@ for (const [index, tab] of tabs.entries()) {
 window.addEventListener("hashchange", () => showTab(tabFromAddress(), { updateAddress: false }));
 showTab(tabFromAddress(), { updateAddress: false });
 
-const lightbox = byId("lightbox");
-const lightboxImage = byId("lightbox-image");
-let lightboxTrigger;
-
-function openImage(image, caption, trigger) {
-  lightboxTrigger = trigger;
-  setImage(lightboxImage, image.src, image.alt);
-  setText("lightbox-caption", caption);
-  lightbox.showModal();
-}
-
-byId("lightbox-close").addEventListener("click", () => lightbox.close());
-lightbox.addEventListener("click", (event) => {
-  if (event.target === lightbox) lightbox.close();
-});
-lightbox.addEventListener("close", () => {
-  lightboxTrigger?.focus();
-});
-
 const commissions = content.commissions;
 for (const [id, placeholder] of [
   ["availability", "Insert availability here."],
@@ -126,16 +143,18 @@ for (const example of commissions.examples) {
   if (example.image) {
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "art-slot art-preview";
+    button.dataset.preview = "commissions";
+    button.dataset.caption = example.label || "";
     button.setAttribute("aria-label", "Enlarge " + (example.label || example.alt || "art example"));
     const image = document.createElement("img");
     setImage(image, example.image, example.alt);
     button.append(image);
     figure.append(button);
-    button.addEventListener("click", () => openImage({ src: example.image, alt: example.alt }, example.label, button));
   } else {
     const blank = document.createElement("span");
-    blank.className = "example-blank placeholder";
-    blank.textContent = "Art";
+    blank.className = "art-slot placeholder";
+    blank.textContent = "Artwork";
     figure.append(blank);
   }
   const caption = document.createElement("figcaption");
@@ -159,7 +178,11 @@ const characters = content.characters.map((character) => ({
 }));
 let characterIndex = 0;
 let photoIndex = 0;
+const galleryPhotos = characters.flatMap((character) =>
+  character.images.map((photo) => ({ ...photo, caption: character.name || "" }))
+);
 let galleryAnimation;
+let captionAnimation;
 
 function updateGallery() {
   const character = characters[characterIndex];
@@ -182,8 +205,13 @@ function updateGallery() {
     button.setAttribute("aria-pressed", String(index === characterIndex));
   }
   galleryAnimation?.cancel();
+  captionAnimation?.cancel();
   if (!reducedMotion.matches) {
-    galleryAnimation = (photo ? galleryImage : placeholder).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+    const options = { duration: 240, easing: "ease-out" };
+    galleryAnimation = (photo ? galleryImage : placeholder).animate([{ opacity: .25 }, { opacity: 1 }], options);
+    captionAnimation = byId("character-caption").animate(
+      [{ opacity: .3, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }], options
+    );
   }
 }
 
@@ -199,6 +227,8 @@ for (const [index, character] of characters.entries()) {
     const thumbnail = document.createElement("img");
     setImage(thumbnail, thumbnailSource);
     button.append(thumbnail);
+  } else {
+    button.textContent = String(index + 1).padStart(2, "0");
   }
   thumbnails.append(button);
 
@@ -220,9 +250,9 @@ function turnPhoto(direction) {
 byId("previous-photo").addEventListener("click", () => turnPhoto(-1));
 byId("next-photo").addEventListener("click", () => turnPhoto(1));
 galleryPortrait.addEventListener("click", () => {
-  const character = characters[characterIndex];
-  const photo = character?.images[photoIndex];
-  if (photo) openImage(photo, character.name, galleryPortrait);
+  const start = characters.slice(0, characterIndex)
+    .reduce((count, character) => count + character.images.length, photoIndex);
+  imagePreview.open(galleryPhotos, start, galleryPortrait);
 });
 updateGallery();
 
@@ -302,6 +332,7 @@ let returnToReplay = false;
 
 setImage(byId("scene-background"), content.prologue.background);
 setImage(byId("scene-sprite"), content.prologue.sprite, content.prologue.spriteAlt);
+byId("scene-placeholder").hidden = Boolean(content.prologue.sprite);
 replay.hidden = !lines.length;
 
 function markPrologueSeen() {
