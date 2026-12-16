@@ -2,6 +2,7 @@
 window.XIU_CONTENT = {
   language: "en",
   name: "Xiu",
+  home: { sprite: "", spriteAlt: "" },
   intro: {
     banner: "assets/source/ink-wash.webp",
     portrait: "",
@@ -22,6 +23,8 @@ window.XIU_CONTENT = {
   commissions: {
     availability: "",
     ordering: "",
+    information: "",
+    prices: [], // Each entry: { label: "", price: "", details: "" }
     terms: "",
     contactText: "",
     contactUrl: "",
@@ -34,9 +37,9 @@ window.XIU_CONTENT = {
   // Fill a portrait slot or copy an entry to add another character.
   // Leave images empty until the character's art is ready.
   characters: [
-    { name: "OC name", description: "Insert description here.", images: [] },
-    { name: "OC name", description: "Insert description here.", images: [] },
-    { name: "OC name", description: "Insert description here.", images: [] }
+    { name: "OC name", description: "Insert description here.", details: "", images: [] },
+    { name: "OC name", description: "Insert description here.", details: "", images: [] },
+    { name: "OC name", description: "Insert description here.", details: "", images: [] }
   ],
 
   prologue: {
@@ -56,5 +59,5 @@ window.XIU_CONTENT = {
     drag: { src: "" }
   },
 
-  music: { src: "", title: "", volume: 0.45, loop: true }
+  music: { tracks: [], volume: 0.45, loop: true }
 };

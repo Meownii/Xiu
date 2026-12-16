@@ -41,14 +41,31 @@
       <span class="masthead-bow" aria-hidden="true"></span>
     </header>
 
-    <div class="tabs" role="tablist" aria-label="Sections">
-      <button type="button" class="metal" id="tab-intro" role="tab" aria-controls="intro" aria-selected="true">About Me</button>
-      <button type="button" class="metal" id="tab-comms" role="tab" aria-controls="comms" aria-selected="false" tabindex="-1">Comms</button>
+    <div class="tabs" role="tablist" aria-label="Sections" hidden>
+      <button type="button" class="metal" id="tab-home" role="tab" aria-controls="home" aria-selected="true">Home</button>
+      <button type="button" class="metal" id="tab-about" role="tab" aria-controls="about" aria-selected="false" tabindex="-1">About Me</button>
       <button type="button" class="metal" id="tab-gallery" role="tab" aria-controls="gallery" aria-selected="false" tabindex="-1">OC Gallery</button>
+      <button type="button" class="metal" id="tab-comms" role="tab" aria-controls="comms" aria-selected="false" tabindex="-1">Comms</button>
     </div>
 
     <div class="folio">
-      <section class="panel home" id="intro" role="tabpanel" aria-labelledby="tab-intro" tabindex="0">
+      <section class="panel front-page" id="home" role="tabpanel" aria-labelledby="home-title" tabindex="0">
+        <figure class="front-stage">
+          <img id="home-sprite" hidden alt="">
+          <span class="placeholder" id="home-placeholder">OC image</span>
+        </figure>
+        <div class="front-menu">
+          <h1 id="home-title">Xiu</h1>
+          <div class="front-ornament" aria-hidden="true"></div>
+          <nav aria-label="Main menu">
+            <a class="metal front-link" href="#about">About Me <span aria-hidden="true">›</span></a>
+            <a class="metal front-link" href="#gallery">OC Gallery <span aria-hidden="true">›</span></a>
+            <a class="metal front-link" href="#comms">Comms <span aria-hidden="true">›</span></a>
+          </nav>
+        </div>
+      </section>
+
+      <section class="panel about" id="about" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
         <figure class="art-slot portrait-slot">
           <button type="button" class="art-preview" id="profile-preview" data-preview aria-label="Enlarge profile portrait" hidden>
             <img id="portrait" alt="" hidden>
@@ -71,21 +88,6 @@
         </div>
       </section>
 
-      <section class="panel commissions" id="comms" role="tabpanel" aria-labelledby="tab-comms" tabindex="0" hidden>
-        <div class="commission-plates">
-          <span class="label" id="examples-label">Art examples</span>
-          <div class="commission-examples" id="commission-examples" aria-labelledby="examples-label"></div>
-        </div>
-        <div class="commission-copy">
-          <p class="availability"><span class="label">Availability</span><span id="availability"></span></p>
-          <dl>
-            <div><dt class="label">Ordering</dt><dd id="ordering"></dd></div>
-            <div><dt class="label">Terms</dt><dd id="terms"></dd></div>
-            <div id="contact-row" hidden><dt class="label">Contact</dt><dd id="contact"></dd></div>
-          </dl>
-        </div>
-      </section>
-
       <section class="panel gallery" id="gallery" role="tabpanel" aria-labelledby="tab-gallery" tabindex="0" hidden>
         <figure class="art-slot portrait-slot" id="gallery-mantle">
           <button type="button" class="art-preview" id="gallery-portrait" aria-label="Enlarge OC image" hidden>
@@ -97,6 +99,7 @@
           <div id="character-caption">
             <p class="character-name" id="character-name"></p>
             <p id="character-description"></p>
+            <p id="character-details" hidden></p>
           </div>
           <div class="gallery-ornaments" aria-hidden="true">
             <span class="rose-divider"></span>
@@ -110,6 +113,36 @@
         </div>
         <p id="gallery-empty" hidden>No characters added yet.</p>
       </section>
+      <section class="panel commissions" id="comms" role="tabpanel" aria-labelledby="tab-comms" tabindex="0" hidden>
+        <div class="comms-tabs" role="tablist" aria-label="Commission sections">
+          <button type="button" class="metal" id="comms-tab-examples" role="tab" aria-controls="comms-examples" aria-selected="true">Examples</button>
+          <button type="button" class="metal" id="comms-tab-prices" role="tab" aria-controls="comms-prices" aria-selected="false" tabindex="-1">Prices</button>
+          <button type="button" class="metal" id="comms-tab-information" role="tab" aria-controls="comms-information" aria-selected="false" tabindex="-1">Information</button>
+          <button type="button" class="metal" id="comms-tab-terms" role="tab" aria-controls="comms-terms" aria-selected="false" tabindex="-1">Terms of Service</button>
+        </div>
+        <div class="comms-panel commission-plates" id="comms-examples" role="tabpanel" aria-labelledby="comms-tab-examples" tabindex="0">
+          <div class="commission-examples" id="commission-examples"></div>
+          <p id="examples-empty" class="placeholder" hidden>No examples added yet.</p>
+        </div>
+        <div class="comms-panel" id="comms-prices" role="tabpanel" aria-labelledby="comms-tab-prices" tabindex="0" hidden>
+          <table class="commission-prices" id="commission-prices" hidden>
+            <thead><tr><th scope="col">Category or service</th><th scope="col">Price</th></tr></thead>
+            <tbody id="commission-price-rows"></tbody>
+          </table>
+          <p id="prices-empty" class="placeholder">No prices listed yet.</p>
+        </div>
+        <div class="comms-panel commission-copy" id="comms-information" role="tabpanel" aria-labelledby="comms-tab-information" tabindex="0" hidden>
+          <p class="availability"><span class="label">Availability</span><span id="availability"></span></p>
+          <dl>
+            <div><dt class="label">Ordering</dt><dd id="ordering"></dd></div>
+            <div id="contact-row" hidden><dt class="label">Contact</dt><dd id="contact"></dd></div>
+          </dl>
+          <p id="commission-information" class="commissions-text" hidden></p>
+        </div>
+        <div class="comms-panel" id="comms-terms" role="tabpanel" aria-labelledby="comms-tab-terms" tabindex="0" hidden>
+          <p id="terms" class="commissions-text"></p>
+        </div>
+      </section>
     </div>
 
     <footer class="footer">
@@ -121,6 +154,8 @@
           <p id="music-title"></p>
           <div class="music-settings" id="music-settings" hidden>
             <button type="button" class="metal" id="music-play">Play</button>
+            <label for="music-track" id="music-track-label" hidden>Track</label>
+            <select id="music-track" hidden></select>
             <label for="volume">Volume</label>
             <input id="volume" type="range" min="0" max="1" step="0.05">
             <label class="repeat"><input id="loop" type="checkbox"> Repeat</label>

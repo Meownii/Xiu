@@ -3,6 +3,11 @@
 const content = window.XIU_CONTENT;
 const byId = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const site = byId("site");
+const story = content.prologue;
+const lines = story.lines
+  .map(line => typeof line === "string" ? { text: line } : line)
+  .filter(line => line?.text);
 
 document.documentElement.lang = content.language || "en";
 const siteName = content.name || "Xiu";
@@ -46,6 +51,9 @@ setImage(byId("portrait"), content.intro.portrait, content.intro.portraitAlt);
 byId("portrait-placeholder").hidden = Boolean(content.intro.portrait);
 byId("profile-preview").hidden = !content.intro.portrait;
 setText("site-name", siteName);
+setText("home-title", siteName);
+setImage(byId("home-sprite"), content.home?.sprite, content.home?.spriteAlt);
+byId("home-placeholder").hidden = Boolean(content.home?.sprite);
 setText("profile-name", content.intro.name || siteName);
 const bio = byId("bio");
 for (const paragraph of [content.intro.bio].flat().filter(Boolean)) {
@@ -96,7 +104,9 @@ socials.addEventListener("pointerdown", (event) => {
   );
 });
 
-const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+const mainTabs = document.querySelector(".tabs");
+const banner = document.querySelector(".masthead");
+const tabs = Array.from(mainTabs.querySelectorAll('[role="tab"]'));
 const panelFor = (tab) => byId(tab.getAttribute("aria-controls"));
 const folio = document.querySelector(".folio");
 let activeTab;
@@ -116,11 +126,11 @@ async function showTab(tab, { updateAddress = true, focus = false, immediate = f
   const request = ++tabRequest;
   panelFade?.cancel();
   if (activeTab === tab) {
-    if (focus) tab.focus();
+    if (focus) (tab === tabs[0] ? panelFor(tab) : tab).focus({ preventScroll: true });
     return;
   }
 
-  const animate = activeTab && !immediate && !reducedMotion.matches && !byId("site").hidden;
+  const animate = activeTab && !immediate && !reducedMotion.matches && !site.hidden;
   if (animate) {
     panelFade = panelFor(activeTab).animate(
       [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -3px" }],
@@ -133,12 +143,10 @@ async function showTab(tab, { updateAddress = true, focus = false, immediate = f
   const previousHeight = animate ? folio.getBoundingClientRect().height : 0;
   stopTabAnimations();
   activeTab = tab;
-  for (const candidate of tabs) {
-    const active = candidate === tab;
-    candidate.setAttribute("aria-selected", String(active));
-    candidate.tabIndex = active ? 0 : -1;
-    panelFor(candidate).hidden = !active;
-  }
+  const atHome = tab === tabs[0];
+  mainTabs.hidden = banner.hidden = atHome;
+  site.classList.toggle("at-home", atHome);
+  for (const candidate of tabs) setTabState(candidate, candidate === tab);
   if (previousHeight) {
     const nextHeight = folio.getBoundingClientRect().height;
     if (Math.abs(nextHeight - previousHeight) > 1) {
@@ -151,41 +159,73 @@ async function showTab(tab, { updateAddress = true, focus = false, immediate = f
   if (updateAddress) {
     const hash = "#" + panelFor(tab).id;
     if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+    window.scrollTo(0, 0);
   }
-  if (focus) tab.focus();
+  if (focus) (tab === tabs[0] ? panelFor(tab) : tab).focus({ preventScroll: true });
 }
 
-function tabFromAddress() {
-  return tabs.find((tab) => "#" + panelFor(tab).id === window.location.hash) || tabs[0];
+function setTabState(tab, active) {
+  tab.setAttribute("aria-selected", String(active));
+  tab.tabIndex = active ? 0 : -1;
+  panelFor(tab).hidden = !active;
 }
 
-for (const [index, tab] of tabs.entries()) {
-  tab.addEventListener("click", () => showTab(tab));
-  tab.addEventListener("keydown", (event) => {
-    const destinations = {
-      ArrowLeft: (index + tabs.length - 1) % tabs.length,
-      ArrowRight: (index + 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1
-    };
-    if (!Object.hasOwn(destinations, event.key)) return;
+function bindTabKeys(group, activate) {
+  for (const [index, tab] of group.entries()) {
+    tab.addEventListener("keydown", (event) => {
+      const destinations = {
+        ArrowLeft: (index + group.length - 1) % group.length,
+        ArrowRight: (index + 1) % group.length,
+        Home: 0,
+        End: group.length - 1
+      };
+      if (!Object.hasOwn(destinations, event.key)) return;
+      event.preventDefault();
+      activate(group[destinations[event.key]]);
+    });
+  }
+}
+
+function tabForHash(hash) {
+  const route = hash === "#intro" ? "#about" : hash;
+  return tabs.find(tab => "#" + panelFor(tab).id === route) || tabs[0];
+}
+
+for (const tab of tabs) tab.addEventListener("click", () => showTab(tab, { focus: true }));
+bindTabKeys(tabs, (tab) => showTab(tab, { focus: true }));
+
+for (const link of document.querySelectorAll(".front-link")) {
+  link.addEventListener("click", (event) => {
+    if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    showTab(tabs[destinations[event.key]], { focus: true });
+    showTab(tabForHash(link.hash), { focus: true });
   });
 }
 
-window.addEventListener("hashchange", () => showTab(tabFromAddress(), { updateAddress: false }));
-showTab(tabFromAddress(), { updateAddress: false });
+window.addEventListener("hashchange", () => {
+  if (!site.inert) showTab(tabForHash(window.location.hash), { updateAddress: false });
+});
+showTab(lines.length ? tabs[0] : tabForHash(window.location.hash), { updateAddress: false });
+
+const commissionTabs = Array.from(document.querySelectorAll('.comms-tabs [role="tab"]'));
+function showCommissionTab(tab, focus = false) {
+  for (const candidate of commissionTabs) setTabState(candidate, tab === candidate);
+  if (focus) tab.focus();
+}
+for (const tab of commissionTabs) tab.addEventListener("click", () => showCommissionTab(tab));
+bindTabKeys(commissionTabs, (tab) => showCommissionTab(tab, true));
 
 const commissions = content.commissions;
 for (const [id, placeholder] of [
   ["availability", "Insert availability here."],
   ["ordering", "Insert order details here."],
-  ["terms", "Insert terms here."]
+  ["terms", "No terms listed yet."]
 ]) {
   setText(id, commissions[id] || placeholder);
   byId(id).toggleAttribute("data-placeholder", !commissions[id]);
 }
+
+setText("commission-information", commissions.information);
 
 const contact = byId("contact");
 byId("contact-row").hidden = !commissions.contactUrl && !commissions.contactText;
@@ -199,7 +239,7 @@ if (commissions.contactUrl) {
 }
 const examples = byId("commission-examples");
 
-for (const example of commissions.examples) {
+for (const example of commissions.examples || []) {
   const figure = document.createElement("figure");
   figure.className = "example";
   if (example.image) {
@@ -228,8 +268,28 @@ for (const example of commissions.examples) {
   examples.append(figure);
 }
 
-examples.parentElement.hidden = !examples.childElementCount;
-examples.closest(".panel").classList.toggle("without-examples", !examples.childElementCount);
+byId("examples-empty").hidden = examples.childElementCount > 0;
+
+const priceRows = byId("commission-price-rows");
+const rates = commissions.prices?.length
+  ? commissions.prices
+  : (commissions.examples || []).filter(example => example.label && example.price);
+for (const rate of rates) {
+  if (!rate.label && !rate.price && !rate.details) continue;
+  const row = priceRows.insertRow();
+  const label = document.createElement("th");
+  label.scope = "row";
+  label.textContent = rate.label || "";
+  if (rate.details) {
+    const details = document.createElement("small");
+    details.textContent = rate.details;
+    label.append(details);
+  }
+  row.append(label);
+  row.insertCell().textContent = rate.price || "";
+}
+byId("commission-prices").hidden = !priceRows.rows.length;
+byId("prices-empty").hidden = priceRows.rows.length > 0;
 
 const galleryImage = byId("gallery-image");
 const galleryPortrait = byId("gallery-portrait");
@@ -260,6 +320,7 @@ function updateGallery() {
   setImage(galleryImage, photo?.src, photo?.alt);
   setText("character-name", character.name || "OC name");
   setText("character-description", character.description || "Insert description here.");
+  setText("character-details", character.details);
   byId("photo-controls").hidden = character.images.length < 2;
   byId("photo-count").textContent = (photoIndex + 1) + " / " + character.images.length;
 
@@ -319,6 +380,9 @@ galleryPortrait.addEventListener("click", () => {
 updateGallery();
 
 const music = content.music;
+const tracks = (music.tracks || []).filter(track => track?.src);
+if (!tracks.length && music.src) tracks.push({ src: music.src, title: music.title });
+const trackPicker = byId("music-track");
 const musicToggle = byId("music-toggle");
 const musicPanel = byId("music-panel");
 const play = byId("music-play");
@@ -339,11 +403,19 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !musicPanel.hidden) setMusicPanel(false, true);
 });
-byId("music-title").textContent = music.src ? music.title || "Music" : "Music · No track added yet";
-byId("music-settings").hidden = !music.src;
+setText("music-title", "Music · No track added yet");
+byId("music-settings").hidden = !tracks.length;
+for (const [index, track] of tracks.entries()) {
+  trackPicker.add(new Option(track.title || "Track " + (index + 1), String(index)));
+}
+trackPicker.hidden = byId("music-track-label").hidden = tracks.length < 2;
 
-if (music.src) {
-  audio.src = music.src;
+if (tracks.length) {
+  function selectTrack(index) {
+    audio.src = tracks[index].src;
+    setText("music-title", tracks[index].title || "Track " + (index + 1));
+  }
+  selectTrack(0);
   audio.volume = Math.max(0, Math.min(1, music.volume ?? 0.45));
   audio.loop = Boolean(music.loop);
   volume.value = audio.volume;
@@ -366,17 +438,25 @@ if (music.src) {
     syncMusic();
   };
 
-  play.addEventListener("click", async () => {
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
+  async function playSelectedTrack() {
     setText("music-message", "");
     try {
       await audio.play();
     } catch (error) {
       if (error.name !== "AbortError") showMusicError();
     }
+  }
+
+  play.addEventListener("click", () => {
+    if (audio.paused) playSelectedTrack();
+    else audio.pause();
+  });
+  trackPicker.addEventListener("change", () => {
+    const playing = !audio.paused;
+    selectTrack(Number(trackPicker.value));
+    setText("music-message", "");
+    syncMusic();
+    if (playing) playSelectedTrack();
   });
   volume.addEventListener("input", () => { audio.volume = Number(volume.value); });
   loop.addEventListener("change", () => { audio.loop = loop.checked; });
@@ -384,17 +464,12 @@ if (music.src) {
   audio.addEventListener("error", showMusicError);
 }
 
-const site = byId("site");
 const prologue = byId("prologue");
 const dialogue = byId("advance");
 const dialogueText = byId("dialogue-text");
 const dialogueLive = byId("dialogue-live");
 const dialoguePrompt = byId("dialogue-prompt");
 const replay = byId("replay");
-const story = content.prologue;
-const lines = story.lines
-  .map(line => typeof line === "string" ? { text: line } : line)
-  .filter(line => line?.text);
 let lineIndex = 0;
 let timer;
 let phase = "ready";
@@ -470,8 +545,8 @@ function finishPrologue() {
   clearInterval(timer);
   prologue.classList.add("is-leaving");
   showTab(tabs[0], { updateAddress: false, immediate: true });
-  if (window.location.hash && tabFromAddress() !== tabs[0]) {
-    window.history.replaceState(null, "", "#intro");
+  if (window.location.hash && window.location.hash !== "#home") {
+    window.history.replaceState(null, "", "#home");
   }
   window.scrollTo(0, 0);
 
@@ -481,7 +556,7 @@ function finishPrologue() {
     dialogue.classList.remove("is-typing");
     document.documentElement.classList.remove("prologue-active");
     site.inert = false;
-    tabs[0].focus({ preventScroll: true });
+    document.querySelector(".front-link").focus({ preventScroll: true });
   }, reducedMotion.matches ? 0 : 290);
 }
 
