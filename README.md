@@ -21,7 +21,7 @@ Set the default `prologue.background`, `sprite`, and `spriteAlt`. Use a transpar
 
 Add one object to `prologue.lines` per dialogue line. Only `text` is required. A line can also set `speaker`, `background`, `sprite`, or `spriteAlt`. To reuse an expression, add a key and image path in `prologue.expressions` and use that key as the line's `expression`.
 
-After the visitor finishes or skips, the entrance stays completed in that browser tab. **Replay prologue** in the footer opens the full-screen scene again. Finishing or skipping it opens **About Me**.
+The prologue opens in a centered scene on every page load or reload. **Replay prologue** in the footer opens the same scene. Finishing or skipping it opens **About Me**.
 
 ## Add custom cursors
 

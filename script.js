@@ -395,29 +395,12 @@ const story = content.prologue;
 const lines = story.lines
   .map(line => typeof line === "string" ? { text: line } : line)
   .filter(line => line?.text);
-const seenKey = "xiu-stage-prologue-seen";
 let lineIndex = 0;
 let timer;
 let phase = "ready";
 let openingPrologue = false;
 
 replay.hidden = !lines.length;
-
-function markPrologueSeen() {
-  try {
-    sessionStorage.setItem(seenKey, "1");
-  } catch {
-    // The site remains usable when the browser blocks session storage.
-  }
-}
-
-function hasSeenPrologue() {
-  try {
-    return sessionStorage.getItem(seenKey) === "1";
-  } catch {
-    return false;
-  }
-}
 
 function setScene(line = {}) {
   setText("dialogue-name", line.speaker || story.speaker || siteName);
@@ -498,7 +481,6 @@ async function openPrologue(replayRequested) {
 function finishPrologue() {
   if (phase === "leaving" || prologue.hidden) return;
   phase = "leaving";
-  markPrologueSeen();
   clearInterval(timer);
   prologue.classList.add("is-leaving");
 
@@ -539,5 +521,5 @@ document.addEventListener("keydown", (event) => {
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches && !prologue.hidden && phase === "typing") revealLine();
 });
-if (lines.length && !hasSeenPrologue()) openPrologue(false);
+if (lines.length) openPrologue(false);
 else site.hidden = false;
