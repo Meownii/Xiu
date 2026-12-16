@@ -1,32 +1,47 @@
 # Xiu
 
-A compact monochrome Carrd with Intro, Comms, OC Gallery, a visual novel prologue, and a music control. Open `index.html` to preview. The site uses plain HTML, CSS, and JavaScript.
+A monochrome personal site with its own visual novel entrance. The main site has three tabs: About Me, Comms, and OC Gallery. Everything runs in the browser with plain HTML, CSS, and JavaScript.
 
 ## Edit the site
 
-Open [content.js](content.js) on GitHub and click the pencil icon. Edit the text inside the quotes and keep commas between entries. Upload new assets first, then use their paths relative to `index.html`. GitHub Pages treats uppercase and lowercase letters in filenames as different.
+Open [content.js](content.js) on GitHub and click the pencil icon. Upload each new file to this repository first, then paste its path relative to `index.html`. Keep the quotes around text and the commas between entries. Paths are case-sensitive.
 
-| To change | Edit in `content.js` |
+| What to change | Where to edit |
 | --- | --- |
-| Introduction and status | Change `intro.bio`, `intro.details`, or `intro.status`. |
-| Banner or portrait | Change `intro.banner` or `intro.portrait`. Describe your portrait in `intro.portraitAlt`. |
-| Social links | Fill in a `url` in `intro.socials`. Set `label` to the destination name for screen readers. `image` is the decorative link graphic. Leave `url` blank for a placeholder. |
-| Availability, ordering, and terms | Fill in `commissions.availability`, `ordering`, and `terms`. Use `contactText` and `contactUrl` to add contact information. |
-| Art examples and prices | Fill in an entry in `commissions.examples` with its `image`, `alt`, `label`, and `price`. Empty entries display blank frames. |
-| Characters | Fill in a slot in `characters` or copy one to add a new character. Each image has a `src` and an `alt`. The first image is the thumbnail unless you set a different `thumbnail` path. Images become clickable to enlarge once you add them. |
-| Visual novel | Add a transparent PNG or WebP path to `prologue.sprite` when the character is ready. Set `spriteAlt` and edit the lines in `prologue.lines`. |
-| Music | Upload an MP3 to `assets/music/` and enter its path in `music.src`. You can also set the title, volume from 0 to 1, and whether the track loops. |
+| Site name | Change `name`. It is used in the banner, profile nameplate, and dialogue nameplate by default. |
+| Profile and status | Add paragraphs to `intro.bio`, change `intro.details` and `intro.status`, or upload a portrait and fill in `intro.portrait` and `intro.portraitAlt`. Set `intro.name` only if the profile nameplate should differ from the site name. |
+| Decorative links | Edit `intro.socials`. Set each `url` to the destination and each `label` to its name for screen readers. Keep `url` empty for a placeholder. Change `image` to replace the object. |
+| Commissions | Fill in `commissions.availability`, `ordering`, `terms`, and the optional contact fields. Fill in or copy an entry in `commissions.examples` to add a category, price, and example image. |
+| OC Gallery | Copy an entry in `characters` to add a character. Edit its name, description, and images. Each image has a `src` and an `alt`. The first image is used as the thumbnail unless you set `thumbnail`. |
+| Music | Upload an MP3 to `assets/music/`, then set `music.src`, `title`, `volume` (0 to 1), and `loop`. Leave `src` empty until the track is ready. |
 
-The original WebP decorations supplied for this site are bundled in `assets/source/`. EB Garamond and UnifrakturMaguntia are bundled under the SIL Open Font License, with license files in `assets/fonts/`.
+## Change the prologue
+
+Set the default `prologue.background`, `sprite`, and `spriteAlt`. Use a transparent WebP or PNG for a sprite. Set `speaker` if the default nameplate should differ from the site name.
+
+Add one object to `prologue.lines` per dialogue line. Only `text` is required. A line can also set `speaker`, `background`, `sprite`, or `spriteAlt`. To reuse an expression, add a key and image path in `prologue.expressions` and use that key as the line's `expression`.
+
+After the visitor finishes or skips, the entrance stays completed in that browser tab. **Replay prologue** in the footer opens it again.
+
+## Add custom cursors
+
+Upload transparent PNG or CUR files to `assets/cursors/`. Use 32 × 32 px for broad compatibility. 48 × 48 px is also an option to test.
+
+- Fill in `cursors.normal.src` and `cursors.interactive.src` for the normal and clickable states.
+- Optionally set `cursors.zoom.src` and `cursors.drag.src` for image interactions.
+- Set `hotspot: [x, y]` in pixels measured from the upper-left corner. Omit `hotspot` to use the cursor file’s own hotspot where supported.
+- Leave `src` empty to keep the browser cursor. These settings apply only to fine pointer devices with hover.
 
 ## Image viewer
 
 The profile portrait, commission examples, and OC art open in a lightbox. Use +, −, or pinch to zoom. Drag a zoomed picture to see its edges. Use the arrows to browse a set.
 
-For extra content images in the HTML, wrap the image in a button with `data-preview` and an accessible label. Buttons with the same nonempty `data-preview` value are grouped. Add an optional `data-caption` on the button.
+For an additional content image in HTML, use a button with `data-preview` and an accessible label. Buttons with the same nonempty `data-preview` value are grouped. Add an optional `data-caption`.
 
 ## Publish
 
-Save changes to `main`. The GitHub Pages publishing source is **main / (root)**. Follow the deployment in **Actions**, then open [https://meownii.github.io/Xiu/](https://meownii.github.io/Xiu/).
+Save changes to `main`. Follow the GitHub Pages deployment under **Actions**, then open [https://meownii.github.io/Xiu/](https://meownii.github.io/Xiu/).
+
+The supplied WebP decorations are in `assets/source/`. M PLUS Rounded 1c and UnifrakturMaguntia are bundled under the SIL Open Font License. See `assets/fonts/` for license files.
 
 Created by Meownii.

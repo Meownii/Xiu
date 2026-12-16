@@ -1,11 +1,15 @@
 /* Change editable text and relative file paths here. */
 window.XIU_CONTENT = {
   language: "en",
+  name: "Xiu",
   intro: {
     banner: "assets/source/ink-wash.webp",
     portrait: "",
     portraitAlt: "",
-    bio: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam.",
+    bio: [
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+    ],
     details: "Lorem ipsum · Dolor sit amet",
     status: "Insert status here.",
     socials: [
@@ -37,9 +41,19 @@ window.XIU_CONTENT = {
 
   prologue: {
     background: "assets/source/forest.webp",
+    speaker: "",
     sprite: "",
     spriteAlt: "",
-    lines: ["Insert dialogue here."]
+    expressions: {},
+    lines: [{ text: "Insert dialogue here." }]
+  },
+
+  // Leave src empty for the system cursor. Omit hotspot to use the CUR file's hotspot.
+  cursors: {
+    normal: { src: "", hotspot: [0, 0] },
+    interactive: { src: "", hotspot: [0, 0] },
+    zoom: { src: "" },
+    drag: { src: "" }
   },
 
   music: { src: "", title: "", volume: 0.45, loop: true }

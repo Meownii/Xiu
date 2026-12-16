@@ -12,15 +12,36 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="carrd" id="site">
+  <section class="prologue framed" id="prologue" aria-label="Prologue" hidden>
+    <div class="scene" id="scene">
+      <img class="scene-background" id="scene-background" alt="">
+      <div class="scene-vignette" aria-hidden="true"></div>
+      <div class="stage" id="stage">
+        <div class="scene-art art-slot">
+          <img class="scene-sprite" id="scene-sprite" alt="" hidden>
+          <span class="placeholder" id="scene-placeholder">OC image</span>
+        </div>
+      </div>
+      <button type="button" class="metal skip" id="skip">Skip</button>
+      <button type="button" class="dialogue" id="advance" aria-label="Begin prologue">
+        <span class="nameplate" id="dialogue-name"></span>
+        <span class="dialogue-prompt" id="dialogue-prompt">Click or tap to begin</span>
+        <span id="dialogue-text" aria-hidden="true"></span>
+        <span class="dialogue-arrow" aria-hidden="true">▸</span>
+      </button>
+      <p class="sr-only" id="dialogue-live" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <main class="carrd framed" id="site" hidden>
     <header class="masthead">
       <img class="masthead-image" id="banner" src="assets/source/ink-wash.webp" alt="">
-      <h1>Xiu</h1>
+      <h1 id="site-name">Xiu</h1>
       <span class="masthead-bow" aria-hidden="true"></span>
     </header>
 
     <div class="tabs" role="tablist" aria-label="Sections">
-      <button type="button" class="metal" id="tab-intro" role="tab" aria-controls="intro" aria-selected="true">Intro</button>
+      <button type="button" class="metal" id="tab-intro" role="tab" aria-controls="intro" aria-selected="true">About Me</button>
       <button type="button" class="metal" id="tab-comms" role="tab" aria-controls="comms" aria-selected="false" tabindex="-1">Comms</button>
       <button type="button" class="metal" id="tab-gallery" role="tab" aria-controls="gallery" aria-selected="false" tabindex="-1">OC Gallery</button>
     </div>
@@ -35,9 +56,9 @@
         </figure>
         <div class="home-copy">
           <div class="intro-note">
-            <p class="bio" id="bio"></p>
+            <span class="nameplate" id="profile-name"></span>
+            <div class="bio" id="bio"></div>
             <p class="details" id="details"></p>
-            <div class="thorn-divider" aria-hidden="true"></div>
           </div>
           <div class="intro-meta">
             <aside class="status" aria-label="Status">
@@ -111,23 +132,7 @@
     </footer>
   </main>
 
-  <dialog class="prologue" id="prologue" aria-label="Prologue">
-    <div class="scene" id="scene">
-      <img class="scene-background" id="scene-background" alt="">
-      <div class="scene-art art-slot">
-        <img class="scene-sprite" id="scene-sprite" alt="" hidden>
-        <span class="placeholder" id="scene-placeholder">OC image</span>
-      </div>
-      <div class="scene-vignette" aria-hidden="true"></div>
-      <span class="scene-corner" aria-hidden="true"></span>
-      <button type="button" class="metal skip" id="skip">Skip</button>
-      <button type="button" autofocus class="dialogue" id="advance" aria-label="Advance dialogue">
-        <span id="dialogue-text" aria-hidden="true"></span>
-        <span class="dialogue-arrow" aria-hidden="true">▸</span>
-      </button>
-      <p class="sr-only" id="dialogue-live" aria-live="polite"></p>
-    </div>
-  </dialog>
+  <noscript>This site needs JavaScript for the prologue and its tabs.</noscript>
 
   <dialog class="lightbox" id="lightbox" aria-label="Image preview">
     <div class="lightbox-shell">

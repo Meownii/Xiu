@@ -5,6 +5,28 @@ const byId = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 document.documentElement.lang = content.language || "en";
+const siteName = content.name || "Xiu";
+document.title = siteName;
+
+for (const [kind, fallback] of [
+  ["normal", "auto"], ["interactive", "pointer"], ["zoom", "zoom-in"], ["drag", "grab"]
+]) {
+  const cursor = content.cursors?.[kind];
+  if (!cursor?.src) continue;
+  let source;
+  try {
+    source = new URL(cursor.src, document.baseURI).href;
+  } catch {
+    continue;
+  }
+  const hotspot = cursor.hotspot;
+  const offset = hotspot?.length === 2 && hotspot.every(Number.isFinite)
+    ? " " + hotspot.map(value => Math.max(0, Math.trunc(value))).join(" ")
+    : "";
+  document.documentElement.style.setProperty(
+    "--cursor-" + kind, `url(${JSON.stringify(source)})${offset}, ${fallback}`
+  );
+}
 
 function setText(id, value) {
   const element = byId(id);
@@ -15,15 +37,23 @@ function setText(id, value) {
 function setImage(element, source, alt = "") {
   element.alt = alt;
   element.hidden = !source;
-  if (source) element.src = source;
-  else element.removeAttribute("src");
+  if (!source) element.removeAttribute("src");
+  else if (element.getAttribute("src") !== source) element.src = source;
 }
 
 setImage(byId("banner"), content.intro.banner);
 setImage(byId("portrait"), content.intro.portrait, content.intro.portraitAlt);
 byId("portrait-placeholder").hidden = Boolean(content.intro.portrait);
 byId("profile-preview").hidden = !content.intro.portrait;
-setText("bio", content.intro.bio);
+setText("site-name", siteName);
+setText("profile-name", content.intro.name || siteName);
+const bio = byId("bio");
+for (const paragraph of [content.intro.bio].flat().filter(Boolean)) {
+  const element = document.createElement("p");
+  element.textContent = paragraph;
+  bio.append(element);
+}
+bio.hidden = !bio.childElementCount;
 setText("details", content.intro.details);
 setText("status", content.intro.status);
 byId("status").parentElement.hidden = !content.intro.status;
@@ -317,22 +347,24 @@ if (music.src) {
   audio.addEventListener("error", showMusicError);
 }
 
+const site = byId("site");
 const prologue = byId("prologue");
 const dialogue = byId("advance");
 const dialogueText = byId("dialogue-text");
 const dialogueLive = byId("dialogue-live");
+const dialoguePrompt = byId("dialogue-prompt");
 const replay = byId("replay");
-const lines = content.prologue.lines.filter(Boolean);
-const seenKey = "xiu-monochrome-prologue-seen";
+const story = content.prologue;
+const lines = story.lines
+  .map(line => typeof line === "string" ? { text: line } : line)
+  .filter(line => line?.text);
+const seenKey = "xiu-stage-prologue-seen";
 let lineIndex = 0;
 let timer;
-let revealComplete = true;
-let closing = false;
+let phase = "ready";
 let returnToReplay = false;
+let replayScroll = 0;
 
-setImage(byId("scene-background"), content.prologue.background);
-setImage(byId("scene-sprite"), content.prologue.sprite, content.prologue.spriteAlt);
-byId("scene-placeholder").hidden = Boolean(content.prologue.sprite);
 replay.hidden = !lines.length;
 
 function markPrologueSeen() {
@@ -351,32 +383,45 @@ function hasSeenPrologue() {
   }
 }
 
+function setScene(line = {}) {
+  setText("dialogue-name", line.speaker || story.speaker || siteName);
+  setImage(byId("scene-background"), line.background || story.background);
+  const sprite = line.sprite ?? story.expressions?.[line.expression] ?? story.sprite;
+  const sceneSprite = byId("scene-sprite");
+  const changed = sceneSprite.getAttribute("src") !== sprite;
+  setImage(sceneSprite, sprite, line.spriteAlt ?? story.spriteAlt);
+  if (sprite && changed && !prologue.hidden && !reducedMotion.matches) {
+    sceneSprite.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 250 });
+  }
+  byId("scene-placeholder").hidden = Boolean(sprite);
+}
+
 function revealLine() {
-  window.clearInterval(timer);
-  dialogueText.textContent = lines[lineIndex];
-  dialogueLive.textContent = lines[lineIndex];
+  clearInterval(timer);
+  dialogueText.textContent = lines[lineIndex].text;
+  dialogueLive.textContent = lines[lineIndex].text;
   dialogue.classList.remove("is-typing");
-  revealComplete = true;
+  dialogue.setAttribute("aria-label", lineIndex === lines.length - 1 ? "Enter the site" : "Next dialogue");
+  phase = "revealed";
 }
 
 function typeLine() {
-  window.clearInterval(timer);
-  const letters = Array.from(lines[lineIndex]);
+  setScene(lines[lineIndex]);
+  dialoguePrompt.hidden = true;
   dialogueText.textContent = "";
   dialogueLive.textContent = "";
-  dialogue.classList.remove("is-changing");
-  if (lineIndex > 0 && !reducedMotion.matches) {
-    requestAnimationFrame(() => dialogue.classList.add("is-changing"));
-  }
   if (reducedMotion.matches) {
     revealLine();
     return;
   }
-  dialogue.classList.add("is-typing");
-  revealComplete = false;
 
+  dialogue.classList.add("is-typing");
+  dialogue.setAttribute("aria-label", "Reveal dialogue");
+  dialogueText.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 220 });
+  phase = "typing";
+  const letters = Array.from(lines[lineIndex].text);
   let count = 0;
-  timer = window.setInterval(() => {
+  timer = setInterval(() => {
     count += 1;
     dialogueText.textContent = letters.slice(0, count).join("");
     if (count === letters.length) revealLine();
@@ -384,50 +429,60 @@ function typeLine() {
 }
 
 function openPrologue(replayRequested) {
-  if (!lines.length || prologue.open) return;
+  if (!lines.length || !prologue.hidden) return;
   returnToReplay = replayRequested;
+  replayScroll = window.scrollY;
   lineIndex = 0;
-  prologue.showModal();
-  dialogue.focus({ preventScroll: true });
-  typeLine();
+  phase = "ready";
+  dialogueText.textContent = "";
+  dialogueLive.textContent = "";
+  dialoguePrompt.hidden = false;
+  dialogue.setAttribute("aria-label", "Begin prologue");
+  setScene();
+  site.hidden = true;
+  prologue.hidden = false;
+  window.scrollTo(0, 0);
+  if (replayRequested) dialogue.focus({ preventScroll: true });
 }
 
 function finishPrologue() {
-  if (closing || !prologue.open) return;
-  closing = true;
+  if (phase === "leaving" || prologue.hidden) return;
+  phase = "leaving";
   markPrologueSeen();
-  window.clearInterval(timer);
+  clearInterval(timer);
   prologue.classList.add("is-leaving");
-  window.setTimeout(() => {
-    prologue.close();
+
+  setTimeout(() => {
+    prologue.hidden = true;
     prologue.classList.remove("is-leaving");
-    closing = false;
+    dialogue.classList.remove("is-typing");
+    site.hidden = false;
     const destination = returnToReplay ? replay : tabFromAddress();
+    if (returnToReplay) window.scrollTo(0, replayScroll);
     destination.focus({ preventScroll: true });
-  }, reducedMotion.matches ? 0 : 340);
+  }, reducedMotion.matches ? 0 : 290);
 }
 
 function advancePrologue() {
-  if (closing) return;
-  if (!revealComplete) revealLine();
-  else if (lineIndex === lines.length - 1) finishPrologue();
-  else {
-    lineIndex += 1;
-    typeLine();
+  if (phase === "ready") typeLine();
+  else if (phase === "typing") revealLine();
+  else if (phase === "revealed") {
+    if (lineIndex === lines.length - 1) finishPrologue();
+    else {
+      lineIndex += 1;
+      typeLine();
+    }
   }
 }
 
 dialogue.addEventListener("click", advancePrologue);
-byId("scene").addEventListener("click", (event) => {
-  if (!event.target.closest("button")) advancePrologue();
-});
 byId("skip").addEventListener("click", finishPrologue);
 replay.addEventListener("click", () => openPrologue(true));
-prologue.addEventListener("cancel", (event) => {
-  event.preventDefault();
-  finishPrologue();
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !prologue.hidden) finishPrologue();
 });
 reducedMotion.addEventListener("change", () => {
-  if (reducedMotion.matches && prologue.open && !revealComplete) revealLine();
+  if (reducedMotion.matches && !prologue.hidden && phase === "typing") revealLine();
 });
-if (!hasSeenPrologue()) openPrologue(false);
+if (lines.length && !hasSeenPrologue()) openPrologue(false);
+else site.hidden = false;
