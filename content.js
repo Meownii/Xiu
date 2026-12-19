@@ -69,9 +69,8 @@ window.XIU_CONTENT = {
   // Paste the public Worker URL after setting up moderation. Never add the admin token here.
   doodle: {
     endpoint: "",
-    palette: ["#181818", "#555555", "#aaaaaa", "#ffffff", "#7b182e", "#ce3652", "#f886a4", "#fc9a63",
-      "#ffcd55", "#f8ee94", "#65762f", "#72ad66", "#44c997", "#157f88", "#56c8e5", "#4f72ce",
-      "#3c397f", "#8252be", "#a072d2", "#e7b5f2", "#653e29", "#a76b4c", "#d1a785", "#ffdcc5"]
+    palette: ["#181818", "#777777", "#ffffff", "#7b182e", "#ce3652", "#f886a4", "#fc9a63",
+      "#ffcd55", "#72ad66", "#44c997", "#157f88", "#56c8e5", "#4f72ce", "#8252be", "#e7b5f2", "#a76b4c"]
   },
 
   // Leave src empty for the system cursor. Omit hotspot to use the CUR file's hotspot.

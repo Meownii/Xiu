@@ -948,3 +948,61 @@ body:has(dialog[open]) { overflow: hidden; }
 .doodle-entries img { width: 100%; height: 100%; display: block; object-fit: contain; }
 .doodle-entries small { display: block; color: #c5c5c5; }
 .doodle-gallery > button { min-height: 38px; padding-inline: 10px; }
+
+.doodle-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+.doodle-tabs button { min-height: 39px; padding: 4px 12px; }
+.doodle-tabs [aria-selected="true"] { background: #353535; border-color: #bdbdbd; }
+.doodle-pane, .doodle-colour-panel { animation: doodle-open .22s ease-out both; }
+.doodle-pane .doodle-form { margin-block-start: 9px; }
+.doodle-pane .doodle-form [role="status"] { margin: 2px 0; min-height: 1.4em; color: #c5c5c5; font-size: .9rem; }
+.doodle-pane [data-confirmed] { animation: doodle-open .28s ease-out both; }
+.doodle-note-label { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; }
+.doodle-note-label output { color: #bdbdbd; font-size: .78em; font-variant-numeric: tabular-nums; }
+.doodle-note-label output, .doodle-colour-fields input { font-family: inherit; }
+#doodle-picker { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; min-height: 32px; }
+#doodle-swatch { width: 17px; height: 17px; border-radius: 50%; border: 1px solid #bdbdbd; background: #181818; }
+.doodle-colour-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 255px);
+  align-items: center;
+  gap: clamp(10px, 3vw, 22px);
+  padding: 12px;
+  margin-block: 8px;
+  background: #161616;
+  border: 1px solid #777;
+  border-radius: 3px 12px 3px 12px;
+}
+.doodle-wheel {
+  position: relative;
+  width: clamp(88px, 25vw, 135px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, red, yellow, lime, cyan, blue, magenta, red);
+  touch-action: none;
+  cursor: crosshair;
+}
+.doodle-wheel span {
+  position: absolute;
+  left: var(--wheel-x, 93%);
+  top: var(--wheel-y, 50%);
+  translate: -50% -50%;
+  width: 13px; height: 13px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #171717;
+  pointer-events: none;
+}
+.doodle-colour-fields { display: grid; gap: 6px; font-size: .88rem; }
+.doodle-colour-fields label { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; gap: 4px; }
+.doodle-colour-fields input { min-width: 0; width: 100%; accent-color: #bdbdbd; }
+#doodle-colour { max-width: 8em; color: #eee; background: #212121; border: 1px solid #777; padding: 3px 6px; }
+#doodle-colour[aria-invalid="true"] { outline: 1px dashed #ddd; }
+.doodle-recent { display: grid; gap: 4px; }
+.doodle-recent button { width: 22px; height: 22px; }
+.doodle-message-gallery .doodle-entries { grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); }
+.doodle-message-gallery p { margin-block-start: 4px; }
+.doodle-toolbar .metal { transition: background-color .2s, border-color .2s, transform .2s; }
+@keyframes doodle-open { from { opacity: .35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .doodle-pane, .doodle-colour-panel, .doodle-pane [data-confirmed] { animation: none; }
+}

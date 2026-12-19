@@ -48,8 +48,19 @@ function validPng(buffer) {
   const data = new DataView(buffer);
   const width = data.getUint32(16);
   const height = data.getUint32(20);
-  return data.getUint32(8) === 13 && data.getUint32(12) === 0x49484452
-    && width > 0 && width <= 960 && height > 0 && height <= 600;
+  if (data.getUint32(8) !== 13 || data.getUint32(12) !== 0x49484452
+      || !width || width > 960 || !height || height > 600) return false;
+  let hasImageData = false;
+  for (let offset = 33; offset + 12 <= bytes.length;) {
+    const size = data.getUint32(offset);
+    const type = data.getUint32(offset + 4);
+    const next = offset + 12 + size;
+    if (next > bytes.length) return false;
+    if (type === 0x49444154 && size) hasImageData = true;
+    if (type === 0x49454e44) return !size && hasImageData && next === bytes.length;
+    offset = next;
+  }
+  return false;
 }
 
 async function useSubmissionAllowance(request, db, secret) {
@@ -68,7 +79,7 @@ async function useSubmissionAllowance(request, db, secret) {
   return Boolean(result);
 }
 
-async function submit(request, env) {
+async function submit(request, env, kind) {
   const db = env.DB;
   if (!env.ADMIN_TOKEN) return error("Submissions are currently paused.", 503);
   if (!(await db.prepare("SELECT accepting FROM settings WHERE id = 1").first()).accepting) {
@@ -81,24 +92,28 @@ async function submit(request, env) {
   if (!body) return error("The submission is too large.", 413);
   const data = await new Response(body, { headers: request.headers }).formData().catch(() => null);
   if (!data || data.get("_gotcha") !== "") return error("The submission could not be accepted.", 400);
-  const rawMessage = data.get("message");
-  const message = typeof rawMessage === "string" ? rawMessage.trim() : "";
-  if (message.length > 1000) return error("Messages can contain up to 1,000 characters.", 400);
-  const attachment = data.get("attachment");
-  let png = null;
-  if (attachment !== null) {
+  const isDoodle = kind === "doodle";
+  if (data.has(isDoodle ? "message" : "attachment")) return error("Send only one submission type at a time.", 400);
+  let value;
+  if (isDoodle) {
+    const attachment = data.get("attachment");
     if (!(attachment instanceof File) || attachment.type !== "image/png") return error("Please send a PNG drawing.", 400);
     if (attachment.size > maximumImageBytes) return error("The drawing must be 512 KB or smaller.", 413);
-    png = await attachment.arrayBuffer();
-    if (!validPng(png)) return error("The drawing is not a supported PNG.", 400);
+    value = await attachment.arrayBuffer();
+    if (!validPng(value)) return error("The drawing is not a supported PNG.", 400);
+  } else {
+    const raw = data.get("message");
+    value = typeof raw === "string" ? raw.trim() : "";
+    if (!value || value.length > 1000) return error("Messages can contain 1 to 1,000 characters.", 400);
   }
-  if (!message && !png) return error("Add a drawing or a message before sending.", 400);
 
+  const table = isDoodle ? "doodles" : "messages";
+  const field = isDoodle ? "png" : "message";
   const result = await db.prepare(
-    `INSERT INTO doodles (id, message, png, created_at)
-     SELECT ?, ?, ?, ? WHERE (SELECT accepting FROM settings WHERE id = 1) = 1
-     AND (SELECT COUNT(*) FROM doodles WHERE approved = 0) < 400 RETURNING id`
-  ).bind(crypto.randomUUID(), message, png, new Date().toISOString()).first();
+    `INSERT INTO ${table} (id, ${field}, created_at)
+     SELECT ?, ?, ? WHERE (SELECT accepting FROM settings WHERE id = 1) = 1
+     AND (SELECT COUNT(*) FROM ${table} WHERE approved = 0) < 400 RETURNING id`
+  ).bind(crypto.randomUUID(), value, new Date().toISOString()).first();
   if (!result) return error("The review queue is currently closed or full. Please try again later.", 503);
   return json({ ok: true, id: result.id }, 201);
 }
@@ -107,9 +122,12 @@ async function list(db, url, admin) {
   const cursor = Number(url.searchParams.get("before") || Number.MAX_SAFE_INTEGER);
   if (!Number.isSafeInteger(cursor) || cursor < 1) return error("Invalid page cursor.", 400);
   const approved = admin && url.searchParams.get("view") !== "approved" ? 0 : 1;
+  const isMessage = url.searchParams.get("kind") === "message";
+  const table = isMessage ? "messages" : "doodles";
+  const details = isMessage ? "message, 0 AS hasImage" : "1 AS hasImage";
   const { results } = await db.prepare(
-    `SELECT sequence, id, message, png IS NOT NULL AS hasImage, created_at AS date
-     FROM doodles WHERE approved = ? AND sequence < ? ORDER BY sequence DESC LIMIT ?`
+    `SELECT sequence, id, ${details}, created_at AS date
+     FROM ${table} WHERE approved = ? AND sequence < ? ORDER BY sequence DESC LIMIT ?`
   ).bind(approved, cursor, pageSize + 1).all();
   const next = results.length > pageSize ? results[pageSize - 1].sequence : null;
   const entries = results.slice(0, pageSize).map(({ sequence, ...entry }) => entry);
@@ -134,7 +152,8 @@ async function route(request, env, url) {
 
   if (method === "GET" && pathname === "/gallery") return list(db, url, false);
   if (method === "GET" && pathname === "/admin/gallery") return list(db, url, true);
-  if (method === "POST" && pathname === "/submissions") return submit(request, env);
+  if (method === "POST" && pathname === "/doodles") return submit(request, env, "doodle");
+  if (method === "POST" && pathname === "/messages") return submit(request, env, "message");
   if (method === "PATCH" && pathname === "/admin/settings") {
     const body = await boundedBody(request);
     const settings = body && await new Response(body).json().catch(() => null);
@@ -145,12 +164,13 @@ async function route(request, env, url) {
 
   const imageRoute = /^\/(?:admin\/)?image\/([a-f0-9-]{36})$/.exec(pathname);
   if (method === "GET" && imageRoute) return image(db, imageRoute[1], admin);
-  const moderation = /^\/admin\/submissions\/([a-f0-9-]{36})$/.exec(pathname);
+  const moderation = /^\/admin\/(doodles|messages)\/([a-f0-9-]{36})$/.exec(pathname);
   if (moderation && ["PATCH", "DELETE"].includes(method)) {
+    const table = moderation[1] === "messages" ? "messages" : "doodles";
     const sql = method === "DELETE"
-      ? "DELETE FROM doodles WHERE id = ? RETURNING id"
-      : "UPDATE doodles SET approved = 1 WHERE id = ? RETURNING id";
-    const entry = await db.prepare(sql).bind(moderation[1]).first();
+      ? `DELETE FROM ${table} WHERE id = ? RETURNING id`
+      : `UPDATE ${table} SET approved = 1 WHERE id = ? RETURNING id`;
+    const entry = await db.prepare(sql).bind(moderation[2]).first();
     return entry ? json({ ok: true }) : error("Submission not found.", 404);
   }
   return error("Page not found.", 404);

@@ -148,39 +148,68 @@
       </section>
       <section class="panel doodle-room" id="doodle" role="tabpanel" aria-labelledby="tab-doodle" tabindex="0" hidden>
         <header class="doodle-title"><h2>Doodle Room</h2></header>
-        <div class="drawing-window">
-          <div class="doodle-toolbar" role="group" aria-label="Drawing tools">
-            <button type="button" class="metal" id="doodle-brush" aria-pressed="true">Brush</button>
-            <button type="button" class="metal" id="doodle-eraser" aria-pressed="false">Eraser</button>
-            <button type="button" class="metal" id="doodle-undo" disabled>Undo</button>
-            <button type="button" class="metal" id="doodle-redo" disabled>Redo</button>
-            <button type="button" class="metal" id="doodle-clear" disabled>Clear</button>
-          </div>
-          <div class="drawing-settings">
-            <div class="doodle-palette" id="doodle-palette" role="group" aria-label="Palette"></div>
-            <div class="doodle-sliders">
-              <label>Colour <input type="color" id="doodle-colour" value="#181818"></label>
-              <label>Size <input type="range" id="doodle-size" min="1" max="45" value="6"><output id="doodle-size-value" for="doodle-size">6</output></label>
-              <label>Opacity <input type="range" id="doodle-opacity" min="5" max="100" value="100"><output id="doodle-opacity-value" for="doodle-opacity">100%</output></label>
-            </div>
-          </div>
-          <canvas id="doodle-canvas" width="960" height="600" aria-label="Drawing canvas. Draw with your finger, mouse, or pen."></canvas>
+        <div class="doodle-tabs" role="tablist" aria-label="Doodle Room submissions">
+          <button type="button" class="metal" id="doodle-tab-draw" role="tab" aria-selected="true" aria-controls="doodle-draw-panel">Send a doodle</button>
+          <button type="button" class="metal" id="doodle-tab-note" role="tab" aria-selected="false" aria-controls="doodle-note-panel" tabindex="-1">Send a message</button>
         </div>
-        <form id="doodle-form" class="doodle-form">
-          <label for="doodle-message">Message <span>(optional)</span></label>
-          <textarea id="doodle-message" maxlength="1000" rows="3"></textarea>
-          <div hidden><label>Leave blank <input name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
-          <div class="doodle-actions">
-            <button type="button" class="metal" id="doodle-save" disabled>Save PNG</button>
-            <button type="submit" class="metal" id="doodle-send" disabled>Send privately</button>
+        <section id="doodle-draw-panel" class="doodle-pane" role="tabpanel" aria-labelledby="doodle-tab-draw">
+          <div class="drawing-window">
+            <div class="doodle-toolbar" role="group" aria-label="Drawing tools">
+              <button type="button" class="metal" id="doodle-brush" aria-pressed="true">Brush</button>
+              <button type="button" class="metal" id="doodle-eraser" aria-pressed="false">Eraser</button>
+              <button type="button" class="metal" id="doodle-undo" disabled>Undo</button>
+              <button type="button" class="metal" id="doodle-redo" disabled>Redo</button>
+              <button type="button" class="metal" id="doodle-clear" disabled>Clear</button>
+            </div>
+            <div class="drawing-settings">
+              <div class="doodle-palette" id="doodle-palette" role="group" aria-label="Palette"></div>
+              <div class="doodle-sliders">
+                <button type="button" class="metal" id="doodle-picker" aria-expanded="false" aria-controls="doodle-colour-panel"><span id="doodle-swatch" aria-hidden="true"></span> Color wheel</button>
+                <label>Size <input type="range" id="doodle-size" min="1" max="45" value="6"><output id="doodle-size-value" for="doodle-size">6</output></label>
+                <label>Opacity <input type="range" id="doodle-opacity" min="5" max="100" value="100"><output id="doodle-opacity-value" for="doodle-opacity">100%</output></label>
+              </div>
+            </div>
+            <div id="doodle-colour-panel" class="doodle-colour-panel" hidden>
+              <div id="doodle-wheel" class="doodle-wheel" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><span aria-hidden="true"></span></div>
+              <div class="doodle-colour-fields">
+                <label>Saturation <input type="range" id="doodle-saturation" min="0" max="100" value="0"></label>
+                <label>Lightness <input type="range" id="doodle-lightness" min="0" max="100" value="9"></label>
+                <label>HEX <input type="text" id="doodle-colour" value="#181818" maxlength="7" spellcheck="false" autocomplete="off"></label>
+                <div class="doodle-recent"><span>Recent colors</span><div class="doodle-palette" id="doodle-recent" role="group" aria-label="Recent colors"></div></div>
+              </div>
+            </div>
+            <canvas id="doodle-canvas" width="960" height="600" aria-label="Drawing canvas. Draw with your finger, mouse, or pen."></canvas>
           </div>
-          <p id="doodle-status" role="status" aria-live="polite">Online sending is still being set up. You can draw and save your PNG here.</p>
-        </form>
+          <form id="doodle-draw-form" class="doodle-form">
+            <div hidden><label>Leave blank <input name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+            <div class="doodle-actions">
+              <button type="button" class="metal" id="doodle-save" disabled>Save PNG</button>
+              <button type="submit" class="metal" id="doodle-send" disabled>Send doodle</button>
+            </div>
+            <p id="doodle-status" role="status">Online submissions are not connected. You can still save your PNG.</p>
+          </form>
+        </section>
+        <section id="doodle-note-panel" class="doodle-pane" role="tabpanel" aria-labelledby="doodle-tab-note" hidden>
+          <form id="doodle-note-form" class="doodle-form">
+            <div class="doodle-note-label"><label for="doodle-message">Anonymous message</label><output id="doodle-count" for="doodle-message">0 / 1000</output></div>
+            <textarea id="doodle-message" maxlength="1000" rows="4" aria-describedby="doodle-count"></textarea>
+            <div hidden><label>Leave blank <input name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+            <div class="doodle-actions"><button type="submit" class="metal" id="doodle-send-note" disabled>Send message</button></div>
+            <p id="doodle-note-status" role="status">Online submissions are not connected.</p>
+          </form>
+        </section>
         <section class="doodle-gallery" aria-labelledby="doodle-gallery-title">
           <h3 id="doodle-gallery-title">Doodle Gallery</h3>
+          <div class="doodle-actions"><button type="button" class="metal" id="doodle-refresh" hidden>Refresh gallery</button></div>
           <p id="doodle-gallery-status" role="status">The community gallery is offline.</p>
           <ol id="doodle-entries" class="doodle-entries"></ol>
           <button type="button" class="metal" id="doodle-more" hidden>Load more</button>
+        </section>
+        <section class="doodle-gallery doodle-message-gallery" id="doodle-message-gallery" aria-labelledby="doodle-message-gallery-title" hidden>
+          <h3 id="doodle-message-gallery-title">Community messages</h3>
+          <p id="doodle-messages-status" role="status"></p>
+          <ol id="doodle-messages" class="doodle-entries"></ol>
+          <button type="button" class="metal" id="doodle-more-messages" hidden>Load more messages</button>
         </section>
       </section>
     </div>

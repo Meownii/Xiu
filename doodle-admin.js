@@ -8,6 +8,7 @@ const panel = get("moderation-panel");
 const status = get("moderation-status");
 const entries = get("moderation-entries");
 const view = get("moderation-view");
+const kind = get("moderation-kind");
 const more = get("moderation-more");
 const toggle = get("toggle-submissions");
 const previews = new Set();
@@ -45,6 +46,7 @@ function button(label, action) {
 
 function addEntry(entry) {
   const card = document.createElement("li");
+  const collection = kind.value === "message" ? "messages" : "doodles";
   const byline = document.createElement("small");
   byline.textContent = "Anonymous · " + new Date(entry.date).toLocaleString();
   if (entry.hasImage) {
@@ -67,13 +69,13 @@ function addEntry(entry) {
   actions.className = "doodle-actions";
   if (view.value === "pending") {
     actions.append(button("Approve", () => run(async () => {
-      await api("submissions/" + entry.id, "PATCH");
+      await api(collection + "/" + entry.id, "PATCH");
       await refresh();
     })));
   }
   actions.append(button("Delete", () => {
     if (!busy && confirm("Permanently delete this submission?")) run(async () => {
-      await api("submissions/" + entry.id, "DELETE");
+      await api(collection + "/" + entry.id, "DELETE");
       await refresh();
     });
   }));
@@ -82,7 +84,7 @@ function addEntry(entry) {
 }
 
 async function refresh(append = false) {
-  const query = new URLSearchParams({ view: view.value });
+  const query = new URLSearchParams({ view: view.value, kind: kind.value });
   if (append) query.set("before", cursor);
   const response = await api("gallery?" + query);
   const data = await response.json();
@@ -98,14 +100,14 @@ async function refresh(append = false) {
 async function run(action) {
   if (busy) return;
   busy = true;
-  form.querySelector("button").disabled = view.disabled = toggle.disabled = more.disabled = get("sign-out").disabled = true;
+  form.querySelector("button").disabled = view.disabled = kind.disabled = toggle.disabled = more.disabled = get("sign-out").disabled = true;
   status.textContent = "Working…";
   try {
     await action();
   } catch (error) {
     status.textContent = error.message || "Moderation is unavailable.";
   } finally {
-    form.querySelector("button").disabled = view.disabled = toggle.disabled = more.disabled = get("sign-out").disabled = false;
+    form.querySelector("button").disabled = view.disabled = kind.disabled = toggle.disabled = more.disabled = get("sign-out").disabled = false;
     busy = false;
   }
 }
@@ -127,11 +129,13 @@ form.addEventListener("submit", (event) => {
     toggle.focus();
   });
 });
-view.addEventListener("change", () => {
-  clearEntries();
-  more.hidden = true;
-  run(() => refresh());
-});
+for (const filter of [view, kind]) {
+  filter.addEventListener("change", () => {
+    clearEntries();
+    more.hidden = true;
+    run(() => refresh());
+  });
+}
 more.addEventListener("click", () => run(() => refresh(true)));
 toggle.addEventListener("click", () => run(async () => {
   await api("settings", "PATCH", JSON.stringify({ accepting: !accepting }));
