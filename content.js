@@ -2,9 +2,9 @@
 window.XIU_CONTENT = {
   language: "en",
   name: "Xiu",
-  home: { sprite: "", spriteAlt: "" },
+  home: { sprite: "assets/xq/winter-lantern.webp", spriteAlt: "Xq holding a lantern in falling snow" },
   intro: {
-    banner: "assets/source/ink-wash.webp",
+    banner: "assets/theme/dark-florals.webp",
     portrait: "",
     portraitAlt: "",
     bio: [
@@ -34,21 +34,43 @@ window.XIU_CONTENT = {
     ]
   },
 
-  // Fill a portrait slot or copy an entry to add another character.
-  // Leave images empty until the character's art is ready.
-  characters: [
-    { name: "OC name", description: "Insert description here.", details: "", images: [] },
-    { name: "OC name", description: "Insert description here.", details: "", images: [] },
-    { name: "OC name", description: "Insert description here.", details: "", images: [] }
-  ],
+  // Keep all illustrations of Xq in this character's images list.
+  characters: [{
+    name: "Xq",
+    description: "Insert description here.",
+    details: "",
+    images: [
+      { src: "assets/xq/winter-lantern.webp", alt: "Xq holding a lantern in falling snow" },
+      { src: "assets/xq/animated-duo.gif", alt: "Animated illustration of two characters in gothic outfits" },
+      { src: "assets/xq/rose-portrait.webp", alt: "Xq portrait with floral motifs and the artist’s signature" },
+      { src: "assets/xq/top-hat.webp", alt: "Two characters in dark outfits with a tablet" },
+      { src: "assets/xq/tea-table.webp", alt: "Illustration of two characters at a tea table" },
+      { src: "assets/xq/chibi-ink.webp", alt: "Black-and-white chibi drawing of Xq" },
+      { src: "assets/xq/colour-duo.webp", alt: "Two characters surrounded by colorful doodles" },
+      { src: "assets/xq/peaked-cap.webp", alt: "Red-and-black illustration with a peaked cap" },
+      { src: "assets/xq/full-body-sketch.webp", alt: "Full-body sketch of Xq in black clothing" },
+      { src: "assets/xq/wink-sketch.webp", alt: "Sketch of Xq winking" },
+      { src: "assets/xq/chibi-sitting.webp", alt: "Seated chibi drawing of Xq" },
+      { src: "assets/xq/hand-in-hand.webp", alt: "Illustration of two characters holding hands" }
+    ]
+  }],
 
+  // Set speaker, sprite, expression, background or spriteAlt per line if needed.
   prologue: {
-    background: "assets/source/forest.webp",
-    speaker: "",
-    sprite: "",
-    spriteAlt: "",
-    expressions: {},
+    background: "assets/theme/cathedral.webp",
+    speaker: "Xq",
+    sprite: "assets/xq/full-body-sketch.webp",
+    spriteAlt: "Full-body drawing of Xq",
+    expressions: { animatedDuo: "assets/xq/animated-duo.gif" },
     lines: [{ text: "Insert dialogue here." }]
+  },
+
+  // Set the public Formspree form ID only after testing the private inbox.
+  doodle: {
+    formId: "",
+    palette: ["#181818", "#555555", "#aaaaaa", "#ffffff", "#7b182e", "#ce3652", "#f886a4", "#fc9a63",
+      "#ffcd55", "#f8ee94", "#65762f", "#72ad66", "#44c997", "#157f88", "#56c8e5", "#4f72ce",
+      "#3c397f", "#8252be", "#a072d2", "#e7b5f2", "#653e29", "#a76b4c", "#d1a785", "#ffdcc5"]
   },
 
   // Leave src empty for the system cursor. Omit hotspot to use the CUR file's hotspot.
@@ -59,5 +81,15 @@ window.XIU_CONTENT = {
     drag: { src: "" }
   },
 
-  music: { tracks: [], volume: 0.45, loop: true }
+  music: {
+    tracks: [{
+      src: "assets/music/gymnopedie-1.mp3",
+      title: "Gymnopédie No. 1",
+      credit: "Kevin MacLeod · Erik Satie",
+      source: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100787",
+      license: "https://creativecommons.org/licenses/by/3.0/",
+      licenseName: "CC BY 3.0"
+    }],
+    volume: 0.38, loop: true
+  }
 };

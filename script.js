@@ -294,6 +294,8 @@ byId("prices-empty").hidden = priceRows.rows.length > 0;
 const galleryImage = byId("gallery-image");
 const galleryPortrait = byId("gallery-portrait");
 const thumbnails = byId("thumbnails");
+const artworkThumbnails = byId("photo-thumbnails");
+let renderedCharacter;
 const characters = content.characters.map((character) => ({
   ...character,
   images: (character.images || []).filter((image) => image.src)
@@ -321,7 +323,29 @@ function updateGallery() {
   setText("character-name", character.name || "OC name");
   setText("character-description", character.description || "Insert description here.");
   setText("character-details", character.details);
-  byId("photo-controls").hidden = character.images.length < 2;
+  byId("photo-controls").hidden = artworkThumbnails.hidden = character.images.length < 2;
+  if (renderedCharacter !== character) {
+    renderedCharacter = character;
+    artworkThumbnails.setAttribute("aria-label", (character.name || "OC") + " illustrations");
+    artworkThumbnails.replaceChildren(...character.images.map((entry, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "metal";
+      button.setAttribute("aria-label", "Show illustration " + (index + 1));
+      const preview = document.createElement("img");
+      preview.loading = "lazy";
+      setImage(preview, entry.src);
+      button.append(preview);
+      button.addEventListener("click", () => {
+        photoIndex = index;
+        updateGallery();
+      });
+      return button;
+    }));
+  }
+  for (const [index, button] of Array.from(artworkThumbnails.children).entries()) {
+    button.setAttribute("aria-pressed", String(index === photoIndex));
+  }
   byId("photo-count").textContent = (photoIndex + 1) + " / " + character.images.length;
 
   for (const [index, button] of Array.from(thumbnails.children).entries()) {
@@ -413,7 +437,13 @@ trackPicker.hidden = byId("music-track-label").hidden = tracks.length < 2;
 if (tracks.length) {
   function selectTrack(index) {
     audio.src = tracks[index].src;
-    setText("music-title", tracks[index].title || "Track " + (index + 1));
+    const track = tracks[index];
+    setText("music-title", track.title || "Track " + (index + 1));
+    byId("music-credit").hidden = !(track.credit && track.source && track.license);
+    byId("music-source").href = track.source || "";
+    byId("music-source").textContent = track.credit || "";
+    byId("music-license").href = track.license || "";
+    byId("music-license").textContent = track.licenseName || "License";
   }
   selectTrack(0);
   audio.volume = Math.max(0, Math.min(1, music.volume ?? 0.45));

@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171717">
-  <link rel="icon" href="assets/source/silver-cross-bow.webp" type="image/webp">
+  <link rel="icon" href="assets/source/dark-roses.webp" type="image/webp">
   <title>Xiu</title>
   <link rel="stylesheet" href="style.css">
   <script src="content.js" defer></script>
   <script src="lightbox.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="doodle.js" defer></script>
 </head>
 <body>
   <section class="prologue" id="prologue" role="dialog" aria-modal="true" aria-label="Prologue" hidden>
@@ -36,9 +37,9 @@
   <main class="carrd" id="site" hidden>
     <div class="lace-trim" aria-hidden="true"><span></span></div>
     <header class="masthead">
-      <img class="masthead-image" id="banner" src="assets/source/ink-wash.webp" alt="">
+      <img class="masthead-image" id="banner" src="assets/theme/dark-florals.webp" alt="">
       <h1 id="site-name">Xiu</h1>
-      <span class="masthead-bow" aria-hidden="true"></span>
+      <span class="masthead-roses" aria-hidden="true"></span>
     </header>
 
     <div class="tabs" role="tablist" aria-label="Sections" hidden>
@@ -46,6 +47,7 @@
       <button type="button" class="metal" id="tab-about" role="tab" aria-controls="about" aria-selected="false" tabindex="-1">About Me</button>
       <button type="button" class="metal" id="tab-gallery" role="tab" aria-controls="gallery" aria-selected="false" tabindex="-1">OC Gallery</button>
       <button type="button" class="metal" id="tab-comms" role="tab" aria-controls="comms" aria-selected="false" tabindex="-1">Comms</button>
+      <button type="button" class="metal" id="tab-doodle" role="tab" aria-controls="doodle" aria-selected="false" tabindex="-1">Doodle Room</button>
     </div>
 
     <div class="folio">
@@ -61,6 +63,7 @@
             <a class="metal front-link" href="#about">About Me <span aria-hidden="true">›</span></a>
             <a class="metal front-link" href="#gallery">OC Gallery <span aria-hidden="true">›</span></a>
             <a class="metal front-link" href="#comms">Comms <span aria-hidden="true">›</span></a>
+            <a class="metal front-link" href="#doodle">Doodle Room <span aria-hidden="true">›</span></a>
           </nav>
         </div>
       </section>
@@ -105,6 +108,7 @@
             <span class="rose-divider"></span>
           </div>
           <div class="thumbnails" id="thumbnails" role="group" aria-label="Choose a character"></div>
+          <div class="photo-thumbnails" id="photo-thumbnails" role="group" aria-label="Xq’s illustrations" hidden></div>
           <div class="photo-controls" id="photo-controls" hidden>
             <button type="button" class="metal" id="previous-photo" aria-label="Previous image">‹</button>
             <span id="photo-count" aria-live="polite"></span>
@@ -143,6 +147,37 @@
           <p id="terms" class="commissions-text"></p>
         </div>
       </section>
+      <section class="panel doodle-room" id="doodle" role="tabpanel" aria-labelledby="tab-doodle" tabindex="0" hidden>
+        <header class="doodle-title"><h2>Doodle Room</h2></header>
+        <div class="drawing-window">
+          <div class="doodle-toolbar" role="group" aria-label="Drawing tools">
+            <button type="button" class="metal" id="doodle-brush" aria-pressed="true">Brush</button>
+            <button type="button" class="metal" id="doodle-eraser" aria-pressed="false">Eraser</button>
+            <button type="button" class="metal" id="doodle-undo" disabled>Undo</button>
+            <button type="button" class="metal" id="doodle-redo" disabled>Redo</button>
+            <button type="button" class="metal" id="doodle-clear" disabled>Clear</button>
+          </div>
+          <div class="drawing-settings">
+            <div class="doodle-palette" id="doodle-palette" role="group" aria-label="Palette"></div>
+            <div class="doodle-sliders">
+              <label>Colour <input type="color" id="doodle-colour" value="#181818"></label>
+              <label>Size <input type="range" id="doodle-size" min="1" max="45" value="6"><output id="doodle-size-value" for="doodle-size">6</output></label>
+              <label>Opacity <input type="range" id="doodle-opacity" min="5" max="100" value="100"><output id="doodle-opacity-value" for="doodle-opacity">100%</output></label>
+            </div>
+          </div>
+          <canvas id="doodle-canvas" width="960" height="600" aria-label="Drawing canvas. Draw with your finger, mouse, or pen."></canvas>
+        </div>
+        <form id="doodle-form" class="doodle-form">
+          <label for="doodle-message">Message <span>(optional)</span></label>
+          <textarea id="doodle-message" maxlength="1000" rows="3"></textarea>
+          <div hidden><label>Leave blank <input name="_gotcha" tabindex="-1" autocomplete="off"></label></div>
+          <div class="doodle-actions">
+            <button type="button" class="metal" id="doodle-save" disabled>Save PNG</button>
+            <button type="submit" class="metal" id="doodle-send" disabled>Send privately</button>
+          </div>
+          <p id="doodle-status" role="status" aria-live="polite">Online sending is still being set up. You can draw and save your PNG here.</p>
+        </form>
+      </section>
     </div>
 
     <footer class="footer">
@@ -161,6 +196,7 @@
             <label class="repeat"><input id="loop" type="checkbox"> Repeat</label>
           </div>
           <p id="music-message" role="status" hidden></p>
+          <p class="music-credit" id="music-credit" hidden><a id="music-source" target="_blank" rel="noopener"></a> · <a id="music-license" target="_blank" rel="noopener">CC BY 3.0</a></p>
         </div>
         <audio id="audio" preload="none"></audio>
       </div>
