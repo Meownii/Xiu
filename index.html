@@ -52,9 +52,8 @@
 
     <div class="folio">
       <section class="panel front-page" id="home" role="tabpanel" aria-labelledby="home-title" tabindex="0">
-        <figure class="front-stage">
+        <figure class="front-stage" id="home-stage" hidden>
           <img id="home-sprite" hidden alt="">
-          <span class="placeholder" id="home-placeholder">OC image</span>
         </figure>
         <div class="front-menu">
           <h1 id="home-title">Xiu</h1>
@@ -177,6 +176,12 @@
           </div>
           <p id="doodle-status" role="status" aria-live="polite">Online sending is still being set up. You can draw and save your PNG here.</p>
         </form>
+        <section class="doodle-gallery" aria-labelledby="doodle-gallery-title">
+          <h3 id="doodle-gallery-title">Doodle Gallery</h3>
+          <p id="doodle-gallery-status" role="status">The community gallery is offline.</p>
+          <ol id="doodle-entries" class="doodle-entries"></ol>
+          <button type="button" class="metal" id="doodle-more" hidden>Load more</button>
+        </section>
       </section>
     </div>
 

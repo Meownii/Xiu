@@ -246,16 +246,12 @@ h1 {
 }
 .front-stage img {
   position: absolute;
-  inset: 6%;
-  width: 88%;
-  height: 88%;
+  inset: 0;
+  margin: auto;
+  width: var(--home-sprite-size, 88%);
+  height: var(--home-sprite-size, 88%);
   object-fit: contain;
-  object-position: center bottom;
-}
-.front-stage .placeholder {
-  padding: 0 9px;
-  border-top: 1px solid #777;
-  color: #ddd;
+  object-position: var(--home-sprite-position, center bottom);
 }
 .front-menu { min-width: 0; text-align: center; }
 .front-menu h1 {
@@ -930,3 +926,25 @@ body:has(dialog[open]) { overflow: hidden; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
+
+.front-page:has(.front-stage[hidden]) {
+  grid-template-columns: minmax(0, 355px);
+  justify-content: center;
+}
+
+.doodle-gallery { margin-block-start: 14px; padding-block-start: 13px; border-top: 1px solid #555; }
+.doodle-gallery h3 { margin: 0 0 6px; font: 400 1.55rem/1.2 var(--classic-font); }
+.doodle-gallery p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.doodle-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 10px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.doodle-entries li { min-width: 0; padding: 8px; border: 1px solid #555; background: #161616; }
+.doodle-entries button.art-preview { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; margin-bottom: 6px; }
+.doodle-entries img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.doodle-entries small { display: block; color: #c5c5c5; }
+.doodle-gallery > button { min-height: 38px; padding-inline: 10px; }

@@ -2,7 +2,8 @@
 window.XIU_CONTENT = {
   language: "en",
   name: "Xiu",
-  home: { sprite: "assets/xq/winter-lantern.webp", spriteAlt: "Xq holding a lantern in falling snow" },
+  // Leave sprite empty to center the menu. Transparent PNG, WebP or GIF works here.
+  home: { sprite: "", spriteAlt: "", spriteSize: "88%", spritePosition: "center bottom" },
   intro: {
     banner: "assets/theme/dark-florals.webp",
     portrait: "",
@@ -55,7 +56,7 @@ window.XIU_CONTENT = {
     ]
   }],
 
-  // Set speaker, sprite, expression, background or spriteAlt per line if needed.
+  // Set sprite to "" to hide the provisional art. Each line can override it.
   prologue: {
     background: "assets/theme/cathedral.webp",
     speaker: "Xq",
@@ -65,9 +66,9 @@ window.XIU_CONTENT = {
     lines: [{ text: "Insert dialogue here." }]
   },
 
-  // Set the public Formspree form ID only after testing the private inbox.
+  // Paste the public Worker URL after setting up moderation. Never add the admin token here.
   doodle: {
-    formId: "",
+    endpoint: "",
     palette: ["#181818", "#555555", "#aaaaaa", "#ffffff", "#7b182e", "#ce3652", "#f886a4", "#fc9a63",
       "#ffcd55", "#f8ee94", "#65762f", "#72ad66", "#44c997", "#157f88", "#56c8e5", "#4f72ce",
       "#3c397f", "#8252be", "#a072d2", "#e7b5f2", "#653e29", "#a76b4c", "#d1a785", "#ffdcc5"]

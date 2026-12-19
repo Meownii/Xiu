@@ -52,8 +52,12 @@ byId("portrait-placeholder").hidden = Boolean(content.intro.portrait);
 byId("profile-preview").hidden = !content.intro.portrait;
 setText("site-name", siteName);
 setText("home-title", siteName);
-setImage(byId("home-sprite"), content.home?.sprite, content.home?.spriteAlt);
-byId("home-placeholder").hidden = Boolean(content.home?.sprite);
+const homeSprite = content.home || {};
+setImage(byId("home-sprite"), homeSprite.sprite, homeSprite.spriteAlt);
+const homeStage = byId("home-stage");
+homeStage.hidden = !homeSprite.sprite;
+homeStage.style.setProperty("--home-sprite-size", homeSprite.spriteSize || "88%");
+homeStage.style.setProperty("--home-sprite-position", homeSprite.spritePosition || "center bottom");
 setText("profile-name", content.intro.name || siteName);
 const bio = byId("bio");
 for (const paragraph of [content.intro.bio].flat().filter(Boolean)) {
@@ -477,7 +481,29 @@ if (tracks.length) {
     }
   }
 
+  function stopAutoplayRetry() {
+    document.removeEventListener("click", retryAutoplay, true);
+    document.removeEventListener("keydown", retryAutoplay, true);
+  }
+
+  function retryAutoplay(event) {
+    if (!event.isTrusted || event.target === play || event.repeat
+        || (event.type === "keydown" && !["Enter", " "].includes(event.key))) return;
+    stopAutoplayRetry();
+    if (audio.paused) playSelectedTrack();
+  }
+
+  document.addEventListener("click", retryAutoplay, true);
+  document.addEventListener("keydown", retryAutoplay, true);
+  audio.play().then(stopAutoplayRetry).catch((error) => {
+    if (error.name !== "NotAllowedError" && error.name !== "AbortError") {
+      stopAutoplayRetry();
+      showMusicError();
+    }
+  });
+
   play.addEventListener("click", () => {
+    stopAutoplayRetry();
     if (audio.paused) playSelectedTrack();
     else audio.pause();
   });
@@ -602,11 +628,18 @@ function advancePrologue() {
   }
 }
 
-dialogue.addEventListener("click", advancePrologue);
-byId("skip").addEventListener("click", finishPrologue);
+const skipPrologue = byId("skip");
+prologue.addEventListener("click", (event) => {
+  if (!skipPrologue.contains(event.target)) advancePrologue();
+});
+skipPrologue.addEventListener("click", finishPrologue);
 replay.addEventListener("click", openPrologue);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !prologue.hidden) finishPrologue();
+  if (prologue.hidden) return;
+  if (event.key === "Escape") finishPrologue();
+  if (!["Enter", " "].includes(event.key) || event.target === skipPrologue) return;
+  event.preventDefault();
+  if (!event.repeat) advancePrologue();
 });
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches && !prologue.hidden && phase === "typing") revealLine();

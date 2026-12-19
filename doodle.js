@@ -19,8 +19,15 @@
   const send = get("send");
   const message = get("message");
   const status = get("status");
-  const formId = config.formId.trim();
-  const endpoint = /^[a-z0-9]{6,20}$/i.test(formId) ? "https://formspree.io/f/" + formId : "";
+  const endpoint = config.endpoint.trim().replace(/\/+$/, "");
+  const gallery = get("entries");
+  const galleryStatus = get("gallery-status");
+  const more = get("more");
+  const room = document.getElementById("doodle");
+  const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium" });
+  let accepting = false;
+  let loading = false;
+  let nextPage = null;
   const historyLimit = 16;
   const past = [];
   const future = [];
@@ -37,7 +44,7 @@
     redo.disabled = !future.length;
     clear.disabled = save.disabled = !current.marked;
     const draft = message.value.trim();
-    send.disabled = !endpoint || sending || !(current.marked || draft)
+    send.disabled = !accepting || sending || !(current.marked || draft)
       || (current === sentDrawing && draft === sentMessage);
   }
 
@@ -177,8 +184,74 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  function showEntry(entry) {
+    const card = document.createElement("li");
+    const date = document.createElement("time");
+    date.dateTime = entry.date;
+    date.textContent = dateFormat.format(new Date(entry.date));
+    const byline = document.createElement("small");
+    byline.append("Anonymous · ", date);
+    if (entry.hasImage) {
+      const preview = document.createElement("button");
+      preview.type = "button";
+      preview.className = "art-preview";
+      preview.dataset.preview = "doodle-gallery";
+      preview.dataset.caption = entry.message || byline.textContent;
+      preview.setAttribute("aria-label", "Enlarge doodle from " + date.textContent);
+      const image = document.createElement("img");
+      image.src = endpoint + "/image/" + encodeURIComponent(entry.id);
+      image.alt = "Anonymous doodle";
+      image.loading = "lazy";
+      preview.append(image);
+      card.append(preview);
+    }
+    card.append(byline);
+    if (entry.message) {
+      const note = document.createElement("p");
+      note.textContent = entry.message;
+      card.append(note);
+    }
+    gallery.append(card);
+  }
+
+  async function loadGallery(append = false) {
+    if (!endpoint || loading) return;
+    loading = true;
+    more.disabled = true;
+    galleryStatus.textContent = "Loading doodles…";
+    try {
+      const page = append ? "?before=" + nextPage : "";
+      const response = await fetch(endpoint + "/gallery" + page, { signal: AbortSignal.timeout?.(15000) });
+      if (!response.ok) throw new Error("Gallery unavailable");
+      const data = await response.json();
+      if (!append) gallery.replaceChildren();
+      data.entries.forEach(showEntry);
+      nextPage = data.next;
+      more.hidden = !nextPage;
+      const previous = accepting;
+      accepting = data.accepting;
+      if (accepting && !previous) status.textContent = "Send a drawing, a message, or both for review.";
+      if (!accepting) status.textContent = "Online submissions are paused. You can still save your drawing.";
+      galleryStatus.textContent = gallery.children.length ? "" : "No approved doodles yet.";
+    } catch {
+      accepting = false;
+      status.textContent = "Online sending is unavailable. You can still save your drawing.";
+      galleryStatus.textContent = "Could not load doodles. Open Doodle Room again to retry.";
+    } finally {
+      loading = false;
+      more.disabled = false;
+      syncControls();
+    }
+  }
+
   message.addEventListener("input", syncControls);
-  if (endpoint) status.textContent = "Send a drawing, a message, or both to the private inbox.";
+  more.addEventListener("click", () => loadGallery(true));
+  if (endpoint) {
+    new MutationObserver(() => {
+      if (!room.hidden) loadGallery();
+    }).observe(room, { attributes: true, attributeFilter: ["hidden"] });
+    if (!room.hidden) loadGallery();
+  }
   syncControls();
 
   form.addEventListener("submit", async (event) => {
@@ -202,18 +275,22 @@
       if (drawing.marked) {
         const png = await exportPng(drawing);
         if (!png) throw new Error("PNG export failed");
+        if (png.size > 512 * 1024) {
+          status.textContent = "The drawing must be 512 KB or smaller. You can still save the PNG.";
+          return;
+        }
         payload.set("attachment", png, "xiu-doodle.png");
       }
-      const response = await fetch(endpoint, {
+      const response = await fetch(endpoint + "/submissions", {
         method: "POST", headers: { Accept: "application/json" }, body: payload, signal: deadline
       });
-      if (response.status === 429) {
-        status.textContent = "The inbox is receiving too many requests. Try again later.";
+      const confirmation = await response.json();
+      if (!response.ok) {
+        status.textContent = confirmation.error || "The doodle could not be sent.";
         return;
       }
-      const confirmation = await response.json();
-      if (!response.ok || confirmation.ok !== true) throw new Error("The inbox did not confirm the submission");
-      status.textContent = "Sent to the private inbox.";
+      if (confirmation.ok !== true || !confirmation.id) throw new Error("Storage was not confirmed");
+      status.textContent = "Received for review. It will appear in the gallery if approved.";
       lastSentAt = Date.now();
       sentDrawing = drawing;
       sentMessage = draft;

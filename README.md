@@ -1,6 +1,6 @@
 # Xiu
 
-A monochrome personal site with its own visual novel entrance. The main site has a visual novel menu and four pages: Home, About Me, OC Gallery, Comms, and Doodle Room. Everything runs in the browser with plain HTML, CSS, and JavaScript.
+A monochrome personal site with its own visual novel entrance. The main site has a visual novel menu and four pages: Home, About Me, OC Gallery, Comms, and Doodle Room. GitHub Pages serves the site. An optional Cloudflare Worker and D1 database handle doodle submissions.
 
 ## Edit the site
 
@@ -9,31 +9,34 @@ Open [content.js](content.js) on GitHub and click the pencil icon. Upload each n
 | What to change | Where to edit |
 | --- | --- |
 | Site name | Change `name`. It is used on Home, in the banner, and in the nameplates by default. |
-| Home character | Upload the art and set `home.sprite` and `home.spriteAlt`. A transparent PNG or WebP works well. The site owner is Xiu; the featured OC is Xq. |
+| Home character | Upload the art and set `home.sprite` and `home.spriteAlt`. Leave `home.sprite` blank to center the menu. Set `home.spriteSize` (for example, `88%`) and `home.spritePosition` (for example, `center bottom`). A transparent PNG, WebP, or GIF works well. The site owner is Xiu; the featured OC is Xq. |
 | Profile and status | Add paragraphs to `intro.bio`, change `intro.details` and `intro.status`, or upload a portrait and fill in `intro.portrait` and `intro.portraitAlt`. Set `intro.name` only if the profile nameplate should differ from the site name. |
 | Decorative links | Edit `intro.socials`. Set each `url` to the destination and each `label` to its name for screen readers. Keep `url` empty for a placeholder. Change `image` to replace the object. |
 | Commissions | Add images to `commissions.examples`. Add entries to `commissions.prices` with a `label`, `price`, and optional `details`. Use `availability`, `ordering`, `information`, and the optional contact fields for Information. Write the terms in `commissions.terms`. |
 | OC Gallery | Copy an entry in `characters` to add a character. Edit its name, description, optional details, and images. Each image has a `src` and an `alt`. Use the original signed art. PNG, WebP, and animated GIF or WebP can be used. The first image is used as the thumbnail unless you set `thumbnail`. |
-| Music | Upload MP3s to `assets/music/`. Add entries such as `{ src: "assets/music/track.mp3", title: "Track name" }` to `music.tracks`. Set `volume` (0 to 1) and `loop`. An empty list leaves the player in its no-track state. The temporary track is credited in [assets/music/CREDITS.md](assets/music/CREDITS.md). For a licensed replacement, also complete `credit`, `source`, `license`, and `licenseName`. |
+| Music | Upload MP3s to `assets/music/`. Add entries such as `{ src: "assets/music/track.mp3", title: "Track name" }` to `music.tracks`. Set `volume` (0 to 1) and `loop`. The player tries to start on entry and tries again on the first click, tap, Enter, or Space if playback is blocked. An empty list leaves the player in its no-track state. The temporary track is credited in [assets/music/CREDITS.md](assets/music/CREDITS.md). For a licensed replacement, also complete `credit`, `source`, `license`, and `licenseName`. |
 
 ## Change the prologue
 
-Set the default `prologue.background`, `sprite`, and `spriteAlt`. Use PNG, WebP, GIF, or animated WebP for a sprite. Animations play directly in the browser at their original timing. Upload the original file and leave its extension correct. Set `speaker` if the default nameplate should differ from the site name.
+Set the default `prologue.background`, `sprite`, and `spriteAlt`. Use an empty `sprite` to hide the sample art globally, or on an individual line to clear it for that line. Use PNG, WebP, GIF, or animated WebP for a sprite. Animations play directly in the browser at their original timing. Upload the original file and leave its extension correct. Set `speaker` if the default nameplate should differ from the site name.
 
 Add one object to `prologue.lines` per dialogue line. Only `text` is required. A line can also set `speaker`, `background`, `sprite`, or `spriteAlt`. To reuse an expression, add a key and image path in `prologue.expressions` and use that key as the line's `expression`.
 
-The prologue opens in a centered scene on every page load or reload. The site is visible through the blurred overlay and unavailable for interaction until the prologue closes. **Replay prologue** in the footer opens the same scene. Finishing or skipping it opens **Home**.
+The prologue opens in a centered scene on every page load or reload. The site is visible through the blurred overlay and unavailable for interaction until the prologue closes. **Replay prologue** in the footer opens the same scene. Click or tap the scene or the dimmed area, or press Enter or Space, to begin, complete, and advance. **Skip** opens **Home** immediately, as does finishing the last line.
 
-## Connect the private Doodle Room inbox
+## Enable shared doodle submissions
 
-Drawing, undo/redo, and PNG export work immediately. To receive submissions:
+Drawing and saving PNGs work with or without an online service. For the private review queue and public **Doodle Gallery**, deploy the included Worker in the site owner's Cloudflare account. GitHub Pages continues to host the frontend.
 
-1. In the site owner's [Formspree account](https://formspree.io/), create a form just for Xiu. Choose a [plan that accepts attachments](https://help.formspree.io/articles/building-your-form/file-uploads/) and keep submission storage enabled.
-2. Keep the dashboard and its files private. Limit the form to your site's domain and enable the provider's spam filtering. The site sends an optional message and PNG as `multipart/form-data` with a honeypot field. If enabling a CAPTCHA mode, use one compatible with your AJAX setup and test it on the published page.
-3. Copy only the public form ID from `https://formspree.io/f/FORM_ID` into `doodle.formId` in `content.js`. Never put passwords or API keys in this repository.
-4. After publishing, send a message-only test and an image-only test to your own inbox. Review or delete them inside Formspree. The site does not publish inbox content.
+1. In a local copy of this repository, open the `backend` folder in your terminal and run `npx wrangler login`.
+2. Run `npx wrangler d1 create xiu-doodles`. Copy the returned database ID into `database_id` in [backend/wrangler.toml](backend/wrangler.toml). If you move GitHub accounts or change domains, update `SITE_ORIGIN` to the published site's origin without a path or trailing slash.
+3. Run `npx wrangler d1 migrations apply xiu-doodles --remote`, then `npx wrangler deploy` and `npx wrangler secret put ADMIN_TOKEN`. Generate a long random token with a password manager and keep it there. Use the same Worker name for both commands and deployment.
+4. Copy the Worker HTTPS URL printed by the deploy command and paste it into `doodle.endpoint` in [content.js](content.js) and publish this change. This URL is public. Keep the moderation token out of source files, GitHub commits, and visitor links.
+5. Send a test doodle or message from the published site. Open `doodle-admin.html` under the same published URL, sign in with the moderation token, and approve the test. Check that it appears in a second browser, then delete the test if desired.
 
-Leave `formId` blank until the inbox is ready. The site reports a successful submission only after the provider confirms it. Use `doodle.palette` to edit the swatches.
+The moderation page lists pending and approved submissions. Approve only images and messages you want to make public. Use **Delete** to remove a submission permanently and **Pause submissions** to stop new entries while leaving the approved gallery visible. Doodles are anonymous and accept up to 1,000 message characters and a PNG of up to 512 KiB. The service limits each network address to three submission attempts per 10-minute window and keeps rotating fingerprints for rate limiting. Rotate the moderation token with `npx wrangler secret put ADMIN_TOKEN` if needed.
+
+Keep `doodle.endpoint` blank until the Worker is ready. The public site states when online sending is unavailable. Update `doodle.palette` to customize the swatches.
 
 ## Add custom cursors
 
