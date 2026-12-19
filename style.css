@@ -1006,3 +1006,9 @@ body:has(dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .doodle-pane, .doodle-colour-panel, .doodle-pane [data-confirmed] { animation: none; }
 }
+
+.doodle-report { margin-top: 5px; font-size: .78rem; color: #bdbdbd; }
+.doodle-report > button { width: fit-content; padding: 4px 0; color: inherit; background: transparent; border: 0; text-decoration: underline; font: inherit; }
+.doodle-report form { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.doodle-report select { font: inherit; max-width: 100%; color: #eee; background: #212121; border: 1px solid #777; }
+.doodle-report button { padding: 3px 6px; }

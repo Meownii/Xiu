@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Xiu · Doodle moderation</title>
+  <title>Xiu · Doodle Wall management</title>
   <link rel="stylesheet" href="style.css">
   <script src="content.js" defer></script>
   <script src="doodle-admin.js" defer></script>
@@ -12,9 +12,9 @@
 <body>
   <main class="carrd">
     <section class="panel doodle-room">
-      <h1>Doodle moderation</h1>
+      <h1>Doodle Wall management</h1>
       <form id="moderation-form" class="doodle-form">
-        <label for="token">Moderation token</label>
+        <label for="token">Admin token</label>
         <input id="token" type="password" autocomplete="off" required>
         <div class="doodle-actions"><button class="metal" type="submit">Sign in</button></div>
       </form>
@@ -24,7 +24,7 @@
           <button class="metal" id="toggle-submissions" type="button"></button>
           <button class="metal" id="sign-out" type="button">Sign out</button>
           <label>Type <select id="moderation-kind"><option value="doodle">Doodles</option><option value="message">Messages</option></select></label>
-          <label>Review <select id="moderation-view"><option value="pending">Pending</option><option value="approved">Approved</option></select></label>
+          <label>Posts <select id="moderation-view"><option value="all">All posts</option><option value="reported">Reported</option></select></label>
         </div>
         <ol id="moderation-entries" class="doodle-entries"></ol>
         <button class="metal" id="moderation-more" type="button" hidden>Load more</button>

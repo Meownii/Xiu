@@ -67,24 +67,29 @@ function addEntry(entry) {
   }
   const actions = document.createElement("div");
   actions.className = "doodle-actions";
-  if (view.value === "pending") {
-    actions.append(button("Approve", () => run(async () => {
-      await api(collection + "/" + entry.id, "PATCH");
-      await refresh();
-    })));
+  if (entry.reportCount) {
+    const reports = document.createElement("small");
+    reports.textContent = entry.reportCount + (entry.reportCount === 1 ? " report" : " reports");
+    card.append(reports);
   }
-  actions.append(button("Delete", () => {
-    if (!busy && confirm("Permanently delete this submission?")) run(async () => {
-      await api(collection + "/" + entry.id, "DELETE");
+  function remove(block = false) {
+    if (busy || !confirm(block
+      ? "Delete this drawing and block identical uploads?"
+      : "Permanently delete this post?")) return;
+    return run(async () => {
+      const suffix = block ? "?block=1" : "";
+      await api(collection + "/" + entry.id + suffix, "DELETE");
       await refresh();
     });
-  }));
+  }
+  actions.append(button("Delete", () => remove()));
+  if (entry.hasImage) actions.append(button("Delete and block copy", () => remove(true)));
   card.append(actions);
   entries.append(card);
 }
 
 async function refresh(append = false) {
-  const query = new URLSearchParams({ view: view.value, kind: kind.value });
+  const query = new URLSearchParams({ reported: view.value === "reported" ? "1" : "0", kind: kind.value });
   if (append) query.set("before", cursor);
   const response = await api("gallery?" + query);
   const data = await response.json();

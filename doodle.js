@@ -324,8 +324,60 @@
   const drawings = { kind: "doodle", list: get("entries"), status: get("gallery-status"), more: get("more") };
   const messages = { kind: "message", list: get("messages"), status: get("messages-status"), more: get("more-messages") };
 
-  function showEntry(entry, feed) {
+  function reportControl(entry, kind) {
+    const details = document.createElement("div");
+    details.className = "doodle-report";
+    const summary = document.createElement("button");
+    summary.type = "button";
+    summary.setAttribute("aria-expanded", "false");
+    summary.textContent = "Report";
+    summary.setAttribute("aria-label", "Report this " + kind);
+    const form = document.createElement("form");
+    form.hidden = true;
+    summary.addEventListener("click", () => {
+      form.hidden = !form.hidden;
+      summary.setAttribute("aria-expanded", String(!form.hidden));
+    });
+    const label = document.createElement("label");
+    label.textContent = "Reason ";
+    const reason = document.createElement("select");
+    for (const [value, text] of [
+      ["inappropriate", "Inappropriate content"], ["harassment", "Harassment"],
+      ["spam", "Spam"], ["other", "Other"]
+    ]) reason.add(new Option(text, value));
+    label.append(reason);
+    const button = document.createElement("button");
+    button.type = "submit";
+    button.className = "metal";
+    button.textContent = "Send report";
+    const feedback = document.createElement("small");
+    feedback.role = "status";
+    form.append(label, button, feedback);
+    details.append(summary, form);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        const url = endpoint + "/reports/" + kind + "/" + encodeURIComponent(entry.id);
+        const response = await fetch(url, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: reason.value }), signal: AbortSignal.timeout?.(15000)
+        });
+        const data = await response.json();
+        if (!response.ok || data.ok !== true) throw new Error(data.error);
+        feedback.textContent = "Report sent.";
+      } catch (error) {
+        feedback.textContent = error.message || "Could not send the report. Please try again.";
+        button.disabled = false;
+      }
+    });
+    return details;
+  }
+
+  function showEntry(entry, feed, prepend = false) {
     const card = document.createElement("li");
+    card.dataset.entryId = entry.id;
     const date = document.createElement("time");
     date.dateTime = entry.date;
     date.textContent = dateFormat.format(new Date(entry.date));
@@ -351,14 +403,16 @@
       note.textContent = entry.message;
       card.append(note);
     }
-    feed.list.append(card);
+    card.append(reportControl(entry, feed.kind));
+    if (prepend) feed.list.prepend(card);
+    else feed.list.append(card);
   }
 
   function setAccepting(value, unavailable = false) {
     accepting = value;
     for (const field of [status, noteStatus]) {
       if (field.hasAttribute("data-confirmed")) continue;
-      field.textContent = accepting ? "Submissions go to private review." : unavailable
+      field.textContent = accepting ? "Submissions are published publicly." : unavailable
         ? "Could not connect to submissions. Please try again."
         : "Online submissions are paused.";
     }
@@ -368,6 +422,7 @@
   async function loadFeed(feed, append = false, quiet = false) {
     if (!endpoint || feed.loading) return;
     feed.loading = feed.more.disabled = true;
+    const revision = feed.revision;
     if (!quiet) feed.status.textContent = "Loading…";
     try {
       const query = new URLSearchParams({ kind: feed.kind });
@@ -375,6 +430,7 @@
       const response = await fetch(endpoint + "/gallery?" + query, { signal: AbortSignal.timeout?.(15000) });
       if (!response.ok) throw new Error("Gallery unavailable");
       const data = await response.json();
+      if (revision !== feed.revision) return;
       const fingerprint = JSON.stringify(data.entries.map(entry => entry.id));
       if (append || feed.fingerprint !== fingerprint || feed.expanded) {
         if (!append) feed.list.replaceChildren();
@@ -390,7 +446,7 @@
       }
       if (feed === messages) get("message-gallery").hidden = !feed.list.children.length;
       feed.status.textContent = feed.list.children.length ? "" : feed === drawings
-        ? "No approved doodles yet." : "No approved messages yet.";
+        ? "No doodles yet." : "No messages yet.";
     } catch {
       if (feed === drawings) {
         feed.accepting = undefined;
@@ -405,7 +461,9 @@
   const feeds = [drawings, messages];
   function refreshFeeds(quiet = false) {
     for (const feed of feeds) {
-      if (!quiet || !feed.expanded) loadFeed(feed, false, quiet);
+      if (!quiet || (!feed.expanded && !feed.list.querySelector('.doodle-report [aria-expanded="true"]'))) {
+        loadFeed(feed, false, quiet);
+      }
     }
   }
   for (const feed of feeds) feed.more.addEventListener("click", () => loadFeed(feed, true));
@@ -453,9 +511,17 @@
         feedback.textContent = confirmation.error || "Something went wrong. Please try again.";
         return;
       }
-      if (confirmation.ok !== true || !confirmation.id) throw new Error("Storage was not confirmed");
+      if (confirmation.ok !== true || !confirmation.entry?.id) throw new Error("Storage was not confirmed");
+      const feed = isDoodle ? drawings : messages;
+      feed.revision = (feed.revision || 0) + 1;
+      feed.fingerprint = undefined;
+      if (![...feed.list.children].some(card => card.dataset.entryId === confirmation.entry.id)) {
+        showEntry(confirmation.entry, feed, true);
+      }
+      feed.status.textContent = "";
+      if (!isDoodle) get("message-gallery").hidden = false;
       feedback.setAttribute("data-confirmed", "");
-      feedback.textContent = isDoodle ? "Doodle submitted for review!" : "Message submitted for review!";
+      feedback.textContent = isDoodle ? "Doodle posted!" : "Message posted!";
       if (isDoodle) sentDrawing = drawing;
       else if (message.value === draft) message.value = "";
     } catch {

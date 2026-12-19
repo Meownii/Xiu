@@ -24,19 +24,28 @@ Add one object to `prologue.lines` per dialogue line. Only `text` is required. A
 
 The prologue opens in a centered scene on every page load or reload. The site is visible through the blurred overlay and unavailable for interaction until the prologue closes. **Replay prologue** in the footer opens the same scene. Click or tap the scene or the dimmed area, or press Enter or Space, to begin, complete, and advance. **Skip** opens **Home** immediately, as does finishing the last line.
 
-## Enable shared doodle submissions
+## Enable the public Doodle Wall
 
-Drawing and saving PNGs work with or without an online service. Color wheel history lasts for the current visit. Doodles and text messages are submitted independently and stored separately. For the private review queue and public **Doodle Gallery**, deploy the included Worker in the site owner's Cloudflare account. GitHub Pages continues to host the frontend.
+The wall publishes drawings and text messages separately as soon as they are saved to D1. Drawing and PNG download also work offline. GitHub Pages hosts the site, and the Cloudflare Worker is the separate service that saves and reads posts.
 
-1. In a local copy of this repository, open the `backend` folder in your terminal and run `npx wrangler login`.
-2. Run `npx wrangler d1 create xiu-doodles`. Copy the returned database ID into `database_id` in [backend/wrangler.toml](backend/wrangler.toml). If you move GitHub accounts or change domains, update `SITE_ORIGIN` to the published site's origin without a path or trailing slash.
-3. Run `npx wrangler d1 migrations apply xiu-doodles --remote`, then `npx wrangler deploy` and `npx wrangler secret put ADMIN_TOKEN`. Generate a long random token with a password manager and keep it there. Use the same Worker name for both commands and deployment.
-4. Copy the Worker HTTPS URL printed by the deploy command and paste it into `doodle.endpoint` in [content.js](content.js) and publish this change. This URL is public. Keep the moderation token out of source files, GitHub commits, and visitor links.
-5. Send a test doodle and a separate message from the published site. Open `doodle-admin.html` under the same published URL, sign in with the moderation token, and approve both tests using the Type filter. Check that it appears in a second browser, then delete the test if desired.
+Open the `backend` folder in a local copy of this repository. Run the following in a terminal with Node.js. The first deployment provisions the `xiu-doodles` database in the signed-in Cloudflare account.
 
-The moderation page lists pending and approved submissions for each type. The public Community messages section appears only when a message is approved. Owners can keep messages private by leaving them pending. If upgrading an existing Worker, apply the new D1 migration before redeploying it. Legacy combined captions move to the pending message queue. Approve only images and messages you want to make public. Use **Delete** to remove a submission permanently and **Pause submissions** to stop new entries while leaving the approved gallery visible. Doodles are anonymous and accept up to 1,000 message characters and a PNG of up to 512 KiB. The service limits each network address to three submission attempts per 10-minute window and keeps rotating fingerprints for rate limiting. Rotate the moderation token with `npx wrangler secret put ADMIN_TOKEN` if needed.
+```sh
+npx wrangler@4 login
+npx wrangler@4 deploy
+npx wrangler@4 d1 migrations apply DB --remote
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))" | npx wrangler@4 secret put RATE_LIMIT_KEY
+```
 
-Keep `doodle.endpoint` blank until the Worker is ready. The public site states when online sending is unavailable. Update `doodle.palette` to customize the swatches.
+Copy the public HTTPS Worker URL from the deploy output into `doodle.endpoint` in [content.js](content.js), then publish the site. Test by posting a drawing and a message separately and opening the wall in another browser. If the site's domain changes, update `SITE_ORIGIN` in the Worker configuration to the new origin without a path.
+
+For an existing deployment, keep the original database binding and apply the new migration before redeploying. Posts already public stay public. Entries from the former private queue stay private in D1 because they were submitted under different terms. They are not shown by the wall or its management page.
+
+### Optional owner controls
+
+To enable management, run `npx wrangler@4 secret put ADMIN_TOKEN` with a strong password-manager token. Visit `doodle-admin.html` on the same site and sign in with this token. Use **Reported** to find flagged posts, **Delete** to remove a post, **Delete and block copy** to also reject exact copies of a drawing file, or **Pause submissions** to stop new posts while leaving the wall visible. Keep both secrets out of source files, commits, and links.
+
+Visitors can report either type of post without signing in. Reports are private and do not hide posts automatically. The service caps each address at three posting attempts and five reports per ten-minute window, with no raw IP addresses stored. It validates PNG structure and size (512 KiB), blocks known abusive phrases and links in messages, and accepts up to 1,000 characters. To add site-specific phrases, set a comma-separated `BLOCKED_TERMS` in [backend/wrangler.toml](backend/wrangler.toml). The service checks drawing files, but does not classify what an image depicts.
 
 ## Add custom cursors
 
