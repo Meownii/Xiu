@@ -22,7 +22,7 @@
   const sendNote = get("send-note");
   const noteStatus = get("note-status");
   const status = get("status");
-  const endpoint = config.endpoint.trim().replace(/\/+$/, "");
+  const service = doodleService;
   const room = document.getElementById("doodle");
   const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium" });
   let accepting = false;
@@ -34,6 +34,7 @@
   let activeStroke;
   const sending = new Set();
   let sentDrawing;
+  const lastRequest = new Map();
   let renderFrame;
 
   function syncControls() {
@@ -359,13 +360,7 @@
       if (button.disabled) return;
       button.disabled = true;
       try {
-        const url = endpoint + "/reports/" + kind + "/" + encodeURIComponent(entry.id);
-        const response = await fetch(url, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason: reason.value }), signal: AbortSignal.timeout?.(15000)
-        });
-        const data = await response.json();
-        if (!response.ok || data.ok !== true) throw new Error(data.error);
+        await service.request("report", { kind, id: entry.id, reason: reason.value });
         feedback.textContent = "Report sent.";
       } catch (error) {
         feedback.textContent = error.message || "Could not send the report. Please try again.";
@@ -387,15 +382,25 @@
       const preview = document.createElement("button");
       preview.type = "button";
       preview.className = "art-preview";
-      preview.dataset.preview = "doodle-gallery";
+      preview.dataset.doodlePreview = "";
       preview.dataset.caption = byline.textContent;
       preview.setAttribute("aria-label", "Enlarge doodle from " + date.textContent);
       const image = document.createElement("img");
-      image.src = endpoint + "/image/" + encodeURIComponent(entry.id);
       image.alt = "Anonymous doodle";
       image.loading = "lazy";
       preview.append(image);
       card.append(preview);
+      const load = service.loadImage(image, entry.id);
+      preview.addEventListener("click", async () => {
+        await load();
+        const available = Array.from(feed.list.querySelectorAll("button[data-doodle-preview]"))
+          .filter(button => button.querySelector("img[src]"));
+        const items = available.map(button => {
+          const artwork = button.querySelector("img");
+          return { src: artwork.src, alt: artwork.alt, caption: button.dataset.caption };
+        });
+        imagePreview.open(items, available.indexOf(preview), preview);
+      });
     }
     card.append(byline);
     if (feed === messages) {
@@ -420,16 +425,12 @@
   }
 
   async function loadFeed(feed, append = false, quiet = false) {
-    if (!endpoint || feed.loading) return;
+    if (!service.connected || feed.loading) return;
     feed.loading = feed.more.disabled = true;
     const revision = feed.revision;
     if (!quiet) feed.status.textContent = "Loading…";
     try {
-      const query = new URLSearchParams({ kind: feed.kind });
-      if (append) query.set("before", feed.next);
-      const response = await fetch(endpoint + "/gallery?" + query, { signal: AbortSignal.timeout?.(15000) });
-      if (!response.ok) throw new Error("Gallery unavailable");
-      const data = await response.json();
+      const data = await service.request("gallery", { kind: feed.kind, before: append ? feed.next : null });
       if (revision !== feed.revision) return;
       const fingerprint = JSON.stringify(data.entries.map(entry => entry.id));
       if (append || feed.fingerprint !== fingerprint || feed.expanded) {
@@ -468,12 +469,12 @@
   }
   for (const feed of feeds) feed.more.addEventListener("click", () => loadFeed(feed, true));
   get("refresh").addEventListener("click", () => refreshFeeds());
-  if (endpoint) {
+  if (service.connected) {
     get("refresh").hidden = false;
     new MutationObserver(() => { if (!room.hidden) refreshFeeds(); })
       .observe(room, { attributes: true, attributeFilter: ["hidden"] });
     if (!room.hidden) refreshFeeds();
-    setInterval(() => { if (!room.hidden && !document.hidden) refreshFeeds(true); }, 30000);
+    setInterval(() => { if (!room.hidden && !document.hidden) refreshFeeds(true); }, 60000);
   }
 
   message.addEventListener("input", syncControls);
@@ -484,8 +485,13 @@
     if ((isDoodle ? send : sendNote).disabled || (isDoodle && activeStroke)) return;
     const drawing = current;
     const draft = message.value;
-    const payload = new FormData();
-    payload.set("_gotcha", event.currentTarget.elements._gotcha.value);
+    const draftKey = isDoodle ? drawing : draft.trim();
+    let attempt = lastRequest.get(kind);
+    if (attempt?.draft !== draftKey) {
+      attempt = { draft: draftKey, id: crypto.randomUUID() };
+      lastRequest.set(kind, attempt);
+    }
+    const payload = { kind, requestId: attempt.id, honeypot: event.currentTarget.elements._gotcha.value };
     sending.add(kind);
     feedback.removeAttribute("data-confirmed");
     feedback.textContent = isDoodle ? "Sending your doodle..." : "Sending your message...";
@@ -498,20 +504,13 @@
           feedback.textContent = "The drawing must be 512 KB or smaller. You can still save the PNG.";
           return;
         }
-        payload.set("attachment", png, "xiu-doodle.png");
+        payload.image = await service.toBase64(png);
       } else {
-        payload.set("message", draft.trim());
+        payload.message = draft.trim();
       }
-      const response = await fetch(endpoint + (isDoodle ? "/doodles" : "/messages"), {
-        method: "POST", headers: { Accept: "application/json" }, body: payload,
-        signal: AbortSignal.timeout?.(20000)
-      });
-      const confirmation = await response.json();
-      if (!response.ok) {
-        feedback.textContent = confirmation.error || "Something went wrong. Please try again.";
-        return;
-      }
-      if (confirmation.ok !== true || !confirmation.entry?.id) throw new Error("Storage was not confirmed");
+      const confirmation = await service.request("post", payload);
+      if (!confirmation.entry?.id) throw new Error("Storage was not confirmed.");
+      lastRequest.delete(kind);
       const feed = isDoodle ? drawings : messages;
       feed.revision = (feed.revision || 0) + 1;
       feed.fingerprint = undefined;
@@ -524,8 +523,8 @@
       feedback.textContent = isDoodle ? "Doodle posted!" : "Message posted!";
       if (isDoodle) sentDrawing = drawing;
       else if (message.value === draft) message.value = "";
-    } catch {
-      feedback.textContent = "Something went wrong. Please try again.";
+    } catch (error) {
+      feedback.textContent = error.message || "Something went wrong. Please try again.";
     } finally {
       sending.delete(kind);
       syncControls();

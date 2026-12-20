@@ -1,6 +1,6 @@
 # Xiu
 
-A monochrome personal site with its own visual novel entrance. The main site has a visual novel menu and four pages: Home, About Me, OC Gallery, Comms, and Doodle Room. GitHub Pages serves the site. An optional Cloudflare Worker and D1 database handle doodle submissions.
+A monochrome personal site with its own visual novel entrance. The main site has a visual novel menu and four pages: Home, About Me, OC Gallery, Comms, and Doodle Room. GitHub Pages serves the site. Google Apps Script, Sheets, and Drive handle the optional public Doodle Wall.
 
 ## Edit the site
 
@@ -24,28 +24,23 @@ Add one object to `prologue.lines` per dialogue line. Only `text` is required. A
 
 The prologue opens in a centered scene on every page load or reload. The site is visible through the blurred overlay and unavailable for interaction until the prologue closes. **Replay prologue** in the footer opens the same scene. Click or tap the scene or the dimmed area, or press Enter or Space, to begin, complete, and advance. **Skip** opens **Home** immediately, as does finishing the last line.
 
-## Enable the public Doodle Wall
+## Ativar o mural público pelo celular
 
-The wall publishes drawings and text messages separately as soon as they are saved to D1. Drawing and PNG download also work offline. GitHub Pages hosts the site, and the Cloudflare Worker is the separate service that saves and reads posts.
+A Doodle Room usa um projeto próprio do Google Apps Script. Desenhos ficam numa pasta privada do Google Drive, e desenhos, mensagens e denúncias ficam em guias separadas de uma planilha privada. A galeria recebe apenas os dados públicos pelo script. Cada envio aceito aparece automaticamente.
 
-Open the `backend` folder in a local copy of this repository. Run the following in a terminal with Node.js. The first deployment provisions the `xiu-doodles` database in the signed-in Cloudflare account.
+1. Abra o [Google Apps Script](https://script.google.com/home) no Chrome, com a conta Google que será dona do mural. No menu **⋮**, marque **Para computador**. Se o editor ficar apertado, vire o celular na horizontal.
+2. Toque em **Novo projeto**, dê o nome `Xiu Doodle Wall` e abra o arquivo padrão `Code.gs`. Copie todo o conteúdo do [Code.gs do Xiu](google-apps-script/Code.gs), substitua o código padrão e salve. Se o GitHub mostrar o código com números de linha, use **Raw** para copiar o texto puro.
+3. Na lista de funções do editor, escolha **`setupXiuWall`** e toque em **Executar**. Revise e autorize o acesso a Planilhas e Drive na sua conta. Essa etapa cria a planilha e a pasta privadas uma vez. O **Registro de execução** mostra o link da planilha. Ela também aparece no seu Drive como **Xiu Doodle Wall**.
+4. Toque em **Implantar → Nova implantação**. Escolha **Aplicativo da Web**, selecione **Executar como: eu** e **Quem pode acessar: qualquer pessoa**. Toque em **Implantar** e copie o endereço do aplicativo que termina em **`/exec`**. Se o acesso anônimo não estiver disponível na sua conta de escola ou trabalho, use uma conta Google que permita essa opção.
+5. No GitHub, abra [content.js](content.js), toque no lápis e cole o endereço entre as aspas de `doodle.endpoint`. Toque em **Commit changes** na branch `main`. Você também pode enviar apenas a URL pública `/exec` para quem mantém o site fazer essa última edição. Após o GitHub Pages atualizar, abra a Doodle Room em uma guia anônima e envie um desenho e uma mensagem separadamente para testar.
 
-```sh
-npx wrangler@4 login
-npx wrangler@4 deploy
-npx wrangler@4 d1 migrations apply DB --remote
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))" | npx wrangler@4 secret put RATE_LIMIT_KEY
-```
+A planilha e a pasta devem permanecer privadas. Os visitantes não precisam entrar em uma conta Google. Se mudar o código do Apps Script no futuro, use **Implantar → Gerenciar implantações → Editar → Nova versão** para manter o mesmo endereço. Se o domínio do site mudar, ajuste `XIU_ORIGIN` no início do script e publique uma nova versão.
 
-Copy the public HTTPS Worker URL from the deploy output into `doodle.endpoint` in [content.js](content.js), then publish the site. Test by posting a drawing and a message separately and opening the wall in another browser. If the site's domain changes, update `SITE_ORIGIN` in the Worker configuration to the new origin without a path.
+### Denúncias e exclusão
 
-For an existing deployment, keep the original database binding and apply the new migration before redeploying. Posts already public stay public. Entries from the former private queue stay private in D1 because they were submitted under different terms. They are not shown by the wall or its management page.
+As denúncias ficam na aba **Reports** da planilha. Para excluir um post, pausar envios ou bloquear reenvios idênticos de um PNG removido, abra [o painel do mural](https://meownii.github.io/Xiu/doodle-admin.html) e use o token da aba **Setup**. O token permanece na planilha privada. O painel é opcional e não participa da publicação.
 
-### Optional owner controls
-
-To enable management, run `npx wrangler@4 secret put ADMIN_TOKEN` with a strong password-manager token. Visit `doodle-admin.html` on the same site and sign in with this token. Use **Reported** to find flagged posts, **Delete** to remove a post, **Delete and block copy** to also reject exact copies of a drawing file, or **Pause submissions** to stop new posts while leaving the wall visible. Keep both secrets out of source files, commits, and links.
-
-Visitors can report either type of post without signing in. Reports are private and do not hide posts automatically. The service caps each address at three posting attempts and five reports per ten-minute window, with no raw IP addresses stored. It validates PNG structure and size (512 KiB), blocks known abusive phrases and links in messages, and accepts up to 1,000 characters. To add site-specific phrases, set a comma-separated `BLOCKED_TERMS` in [backend/wrangler.toml](backend/wrangler.toml). The service checks drawing files, but does not classify what an image depicts.
+O mural bloqueia links e frases abusivas conhecidas nas mensagens, aceita até 1.000 caracteres e valida o formato e o tamanho dos PNGs (até 512 KiB). O antispam inclui um campo-armadilha e limites por navegador e gerais. As denúncias não removem posts automaticamente. O filtro não classifica o que um desenho retrata. As planilhas e o Drive estão sujeitos às cotas do Apps Script.
 
 ## Add custom cursors
 

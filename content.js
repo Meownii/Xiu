@@ -66,7 +66,7 @@ window.XIU_CONTENT = {
     lines: [{ text: "Insert dialogue here." }]
   },
 
-  // Paste the public Worker URL after setting up moderation. Never add the admin token here.
+  // Paste the Xiu Apps Script web app URL ending in /exec. Keep private credentials elsewhere.
   doodle: {
     endpoint: "",
     palette: ["#181818", "#777777", "#ffffff", "#7b182e", "#ce3652", "#f886a4", "#fc9a63",
