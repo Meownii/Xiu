@@ -68,7 +68,7 @@ window.XIU_CONTENT = {
 
   // Paste the Xiu Apps Script web app URL ending in /exec. Keep private credentials elsewhere.
   doodle: {
-    endpoint: "",
+    endpoint: "https://script.google.com/macros/s/AKfycbzJX9ClYnkja7hwrqWZsW5DF-dupYJQ6eazDXG67EV8vFu010QAaoK7WlE6qha7KC8E/exec",
     palette: ["#181818", "#777777", "#ffffff", "#7b182e", "#ce3652", "#f886a4", "#fc9a63",
       "#ffcd55", "#72ad66", "#44c997", "#157f88", "#56c8e5", "#4f72ce", "#8252be", "#e7b5f2", "#a76b4c"]
   },
