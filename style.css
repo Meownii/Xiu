@@ -944,7 +944,13 @@ body:has(dialog[open]) { overflow: hidden; }
   list-style: none;
 }
 .doodle-entries li { min-width: 0; padding: 8px; border: 1px solid #555; background: #161616; }
-.doodle-entries button.art-preview { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; margin-bottom: 6px; }
+.doodle-entries button.art-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  margin-bottom: 6px;
+}
 .doodle-entries img { width: 100%; height: 100%; display: block; object-fit: contain; }
 .doodle-entries small { display: block; color: #c5c5c5; }
 .doodle-gallery > button { min-height: 38px; padding-inline: 10px; }
