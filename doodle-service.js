@@ -64,7 +64,7 @@ const doodleService = (() => {
         iframe.remove();
         connection = null;
         reject(new Error(serviceError));
-      }, 16000);
+      }, 45000);
       window.addEventListener("message", receive);
       document.body.append(iframe);
     });
